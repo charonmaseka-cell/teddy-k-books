@@ -9,7 +9,7 @@ Teddy K Books brings invoices, confirmed expenses and upcoming filing tasks into
 
 ## Project status
 
-Repository setup and planning. Application implementation has not started in this repository. Vercel and Supabase projects are pending; there is no deployed application yet.
+Under active development during build week (15–20 December 2026). So far: Next.js + TypeScript + Tailwind scaffold, Supabase schema with row-level security, email magic-link sign-in, and business profile onboarding (legal structure and federal tax treatment asked separately). Supabase is provisioned; Vercel deployment, the deadline calendar, invoices, receipts and the cash overview are still to come. Day-by-day notes are in [NEXUS_LOG.md](NEXUS_LOG.md).
 
 ## Planned release
 
@@ -46,7 +46,16 @@ git clone https://github.com/charonmaseka-cell/teddy-k-books.git
 cd teddy-k-books
 ```
 
-Application coding runs through Fireworks Nexus with Nexus Auto. The planned entry points are `nexus claude` and `nexus codex`, subject to a verified local Nexus setup. There is no package manifest or install, test or start command yet.
+Application coding runs through Fireworks Nexus with Nexus Auto. The entry points are `nexus claude` and `nexus codex`, subject to a verified local Nexus setup.
+
+```sh
+npm install        # install dependencies
+npm run dev        # start the app at http://localhost:3000
+npm test           # run the Vitest unit tests
+npm run build      # production build
+```
+
+Database migrations are in `supabase/migrations/` and are applied in order from the Supabase SQL Editor (`0001_init.sql`, then `0002_constraints_and_invoice_details.sql`).
 
 `.env.example` contains placeholders only. Local credentials belong in the ignored `.env.local` file. Production credentials will be configured in Vercel after provisioning. Server credentials and receipt extraction stay on the server.
 
