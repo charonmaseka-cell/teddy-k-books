@@ -49,14 +49,14 @@ Small business owners juggle invoices in Word, receipts in a shoebox and deadlin
 
 Ask legal structure and tax treatment **separately**. State obligations depend on legal structure; federal obligations depend on tax treatment. An LLC can be taxed as an S corp, and the app must handle that.
 
-1. Business name, state of formation / where it does business.
-2. **Legal structure:** sole proprietorship · LLC · corporation · general partnership · limited partnership.
+1. Business name, **state of formation**, and **state where it does business** (asked separately, per `docs/RULE_NOTES.md` §3).
+2. **Legal structure:** sole proprietorship · LLC · corporation · general partnership · limited partnership. For a general partnership only: "Is it owned entirely by natural persons?" (decides Texas franchise-tax taxable-entity status, `docs/RULE_NOTES.md` §1).
 3. **Federal tax treatment:** Schedule C (sole prop or single-member LLC, disregarded) · partnership (Form 1065) · S corporation (Form 1120-S) · C corporation (Form 1120). Only show combinations that are valid for the chosen legal structure.
 4. **Personal estimated tax reminders:** "Do you (the owner) make quarterly estimated tax payments?" Yes / No / Not sure. Default *Yes* for Schedule C; ask for partners and S corp shareholders; hide for C corps (which get corporate estimates instead). "Not sure" shows the reminders with a "confirm with your CPA" tag.
 5. **Employees:** none / yes. If yes: do you use a payroll provider (Gusto, ADP, etc.)? File Form 941 quarterly or Form 944 annually? Deposit schedule monthly or semiweekly?
 6. Pays independent contractors (1099-NEC)?
 7. Collects sales tax? Filing frequency.
-8. Texas only: is annualized total revenue above the no-tax-due threshold ($2.65M for 2026 and 2027 reports)?
+8. Texas only, and only if the business is a franchise-tax taxable entity (not an ordinary sole proprietorship; not a general partnership owned entirely by natural persons): is annualized total revenue above the no-tax-due threshold ($2.65M for 2026 and 2027 reports)? And when did the business first become subject to Texas franchise tax (date, or "I don't know")?
 
 ### 4.2 Calendar
 
@@ -141,14 +141,19 @@ Payroll items have `coverage: "partial"`. The calendar shows a visible "Payroll:
 
 Texas rule: a due date on a Saturday, Sunday or legal holiday moves to the **next** business day.
 
+**Taxable-entity status first (per `docs/RULE_NOTES.md` §1).** The franchise tax report, PIR and OIR apply only to a Texas franchise-tax **taxable entity**. Determine taxable-entity status before applying the revenue threshold or choosing PIR versus OIR:
+- An ordinary **sole proprietorship** (not organised with limited liability, e.g. not an LLC) is **not** a taxable entity: no franchise tax report, no PIR and no OIR.
+- A **general partnership owned entirely by natural persons** is generally excluded (subject to the Comptroller's conditions): no franchise tax report, no PIR and no OIR.
+- LLCs (including single-member LLCs taxed under Schedule C), corporations, limited partnerships, and general partnerships not owned entirely by natural persons are taxable entities.
+
 | Obligation | Applies when | Due |
 | --- | --- | --- |
-| **Franchise tax report** (EZ or Long Form) **plus PIR or OIR** | Revenue above the no-tax-due threshold | May 15 |
-| **Public Information Report (PIR) only** | Revenue at or below threshold; legal structure is corporation, LLC or limited partnership | May 15 |
-| **Ownership Information Report (OIR) only** | Revenue at or below threshold; other legal structures | May 15 |
-| **Sales tax return** | Collects sales tax | 20th of the month after the period (monthly, quarterly or annual per profile) |
+| **Franchise tax report** (EZ or Long Form) **plus PIR or OIR** | Taxable entity; revenue above the no-tax-due threshold | May 15 |
+| **Public Information Report (PIR) only** | Taxable entity; revenue at or below threshold; legal structure is corporation, LLC or limited partnership | May 15 |
+| **Ownership Information Report (OIR) only** | Taxable entity; revenue at or below threshold; other taxable entities (e.g. a general partnership not owned entirely by natural persons) | May 15 |
+| **Sales tax return** | Collects sales tax (applies regardless of franchise-tax taxable-entity status) | 20th of the month after the period (monthly, quarterly or annual per profile) |
 
-First-year filers have different timing: show "First report timing differs: check the Comptroller's chart" instead of a date if the business was formed in the current or previous year. Source: comptroller.texas.gov (franchise tax and due dates pages).
+**First annual report (per `docs/RULE_NOTES.md` §3).** A newly taxable entity's first annual report is generally due May 15 of the year after it first became subject to Texas franchise tax, with the same business-day adjustment. Formation in the current or previous year is not, by itself, a reason to suppress the deadline. Use the "date became subject to Texas franchise tax" answer from the profile (with an "unknown" option): where the date is known, apply the first-report rule; where it is unknown, show a confirmation task with the official source rather than inventing a date. Source: comptroller.texas.gov (franchise tax and due dates pages).
 
 ### 6.6 BOI note (not an obligation)
 
@@ -163,7 +168,9 @@ US-created companies are exempt from FinCEN beneficial ownership (BOI) reporting
 - Emancipation Day: when April 15, 2023 was a Saturday and April 16 a Sunday (observed Monday the 17th), the return was due **Tuesday, April 18, 2023**.
 - Texas: the 2027 franchise/PIR due date is **Monday, May 17, 2027** (May 15 is a Saturday).
 - An **LLC taxed as an S corp** in Texas, under the threshold, with employees: gets 1120-S, 941s, 940, W-2s and a **PIR** (not OIR, not a franchise tax report); gets 1040-ES only if the owner said Yes or Not sure; gets no BOI item.
-- A sole proprietorship in Texas under the threshold gets an **OIR**, not a PIR.
+- An ordinary **sole proprietorship** in Texas (not an LLC, so not a franchise-tax taxable entity) gets **no** franchise tax report, PIR or OIR (per `docs/RULE_NOTES.md` §1). A sales tax return still applies if the owner collects sales tax.
+- A **general partnership owned entirely by natural persons** in Texas gets **no** franchise tax report, PIR or OIR; a general partnership **not** owned entirely by natural persons, under the threshold, is a taxable entity and gets an **OIR**, not a PIR.
+- A Texas taxable entity whose "date became subject to Texas franchise tax" is unknown gets a confirmation task with the official source, not an invented date.
 - A state not in a pack: owner-entered date is returned unchanged, even on a weekend.
 
 ## 7. Data model (starting point)

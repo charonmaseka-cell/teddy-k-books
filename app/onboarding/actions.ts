@@ -11,9 +11,11 @@ export type OnboardingState =
 
 const PROFILE_FIELDS = [
   "name",
-  "state",
+  "formation_state",
+  "operating_state",
   "legal_structure",
   "tax_treatment",
+  "gp_owned_by_natural_persons",
   "owner_estimated_tax",
   "has_employees",
   "uses_payroll_provider",
@@ -23,6 +25,8 @@ const PROFILE_FIELDS = [
   "collects_sales_tax",
   "sales_tax_frequency",
   "tx_revenue_above_threshold",
+  "tx_franchise_tax_start_date",
+  "tx_franchise_tax_start_unknown",
 ] as const;
 
 export async function saveBusinessProfile(

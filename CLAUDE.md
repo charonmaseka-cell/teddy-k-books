@@ -4,8 +4,15 @@ Developer: Charon Maseka.
 
 Project context and engineering conventions: [AGENTS.md](AGENTS.md).
 Product specification: [docs/BUILD_BRIEF.md](docs/BUILD_BRIEF.md).
-Verified rule corrections: [docs/RULE_NOTES.md](docs/RULE_NOTES.md) — these supersede the brief where they conflict.
+Verified rule corrections: [docs/RULE_NOTES.md](docs/RULE_NOTES.md).
 Build session record: [NEXUS_LOG.md](NEXUS_LOG.md).
+
+## Which file wins for what
+
+- **Scope and plan** — `BRIEF.md` (same content as `docs/BUILD_BRIEF.md`): what we build, what is deferred or out, the day-by-day plan, data model, demo data, copy rules, video plan.
+- **Compliance rules** — `docs/RULE_NOTES.md` is the authority: where it corrects a tax rule or test expectation in the brief (sections 6.x), `RULE_NOTES.md` wins. `BRIEF.md` 6.5 and 6.7 have been updated to match; if the two ever disagree again on a rule, implement `RULE_NOTES.md` and fix the brief.
+- **Engineering conventions** — `AGENTS.md`.
+- If scope and a rule note appear to conflict, ask Charon.
 
 Application implementation runs through Fireworks Nexus with Nexus Auto; Codex review and tests use their own verified Nexus session.
 

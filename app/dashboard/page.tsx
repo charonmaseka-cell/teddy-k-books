@@ -23,13 +23,12 @@ async function DashboardContent() {
 
   const { data: business } = await supabase
     .from("businesses")
-    .select("name, state, legal_structure, tax_treatment")
+    .select("name, formation_state, operating_state, legal_structure, tax_treatment")
     .eq("owner_id", user.id)
     .maybeSingle();
 
-  const stateName = business
-    ? (US_STATES.find((s) => s.code === business.state)?.name ?? business.state)
-    : null;
+  const stateName = (code: string | null) =>
+    code ? (US_STATES.find((s) => s.code === code)?.name ?? code) : "—";
 
   return (
     <div className="w-full max-w-2xl">
@@ -56,7 +55,9 @@ async function DashboardContent() {
           </p>
           <p className="mt-1 text-lg font-semibold">{business.name}</p>
           <p className="mt-1 text-sm text-zinc-600">
-            {stateName} · {LEGAL_STRUCTURE_LABELS[business.legal_structure as LegalStructure]} ·
+            Formed in {stateName(business.formation_state)} · operates in{" "}
+            {stateName(business.operating_state)} ·{" "}
+            {LEGAL_STRUCTURE_LABELS[business.legal_structure as LegalStructure]} ·
             taxed as {TAX_TREATMENT_LABELS[business.tax_treatment as TaxTreatment]}
           </p>
         </div>

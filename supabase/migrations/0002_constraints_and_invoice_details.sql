@@ -66,3 +66,27 @@ alter table public.businesses
   add column address text,
   add column email text,
   add column payment_instructions text;
+
+-- ---------------------------------------------------------------------------
+-- 5. Onboarding fields required by docs/RULE_NOTES.md:
+--    formation state and operating state are separate; Texas franchise-tax
+--    taxable-entity status and first-report timing need their own answers.
+-- ---------------------------------------------------------------------------
+
+alter table public.businesses
+  rename column state to operating_state;
+
+alter table public.businesses
+  rename constraint businesses_state_check to businesses_operating_state_check;
+
+alter table public.businesses
+  -- State of formation. Nullable only so the column can be added to any
+  -- existing rows; the app requires it for every new profile.
+  add column formation_state text check (formation_state ~ '^[A-Z]{2}$'),
+  -- General partnerships only: owned entirely by natural persons? (RULE_NOTES §1)
+  add column gp_owned_by_natural_persons boolean,
+  -- Date the business first became subject to Texas franchise tax (RULE_NOTES §3).
+  -- First annual report is due May 15 of the following year. Null when unknown
+  -- or when the business is not a Texas franchise-tax taxable entity.
+  add column tx_franchise_tax_start_date date,
+  add column tx_franchise_tax_start_unknown boolean not null default false;

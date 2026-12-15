@@ -1,7 +1,7 @@
 /**
- * Pure onboarding rules (BRIEF.md section 4.1).
- * No database or UI imports — safe to unit test and to reuse in the
- * compliance engine.
+ * Pure onboarding rules (BRIEF.md section 4.1, with corrections from
+ * docs/RULE_NOTES.md). No database or UI imports — safe to unit test and to
+ * reuse in the compliance engine.
  */
 
 export const LEGAL_STRUCTURES = [
@@ -110,11 +110,6 @@ export function defaultEstimatedTaxAnswer(
   return treatment === "schedule_c" ? "yes" : null;
 }
 
-/** Item 8 only applies in Texas. */
-export function showsTexasRevenueQuestion(state: string): boolean {
-  return state.toUpperCase() === "TX";
-}
-
 /** "Not sure" answers show estimated-tax reminders with a CPA tag. */
 export function showsEstimatedTaxReminders(answer: EstimatedTaxAnswer | null): boolean {
   return answer === "yes" || answer === "not_sure";
@@ -125,14 +120,69 @@ export function needsCpaConfirmation(answer: EstimatedTaxAnswer | null): boolean
 }
 
 // ---------------------------------------------------------------------------
+// Texas franchise-tax applicability (docs/RULE_NOTES.md §1 and §3)
+// ---------------------------------------------------------------------------
+
+/** The ownership question is asked only for general partnerships. */
+export function showsPartnershipOwnershipQuestion(structure: LegalStructure): boolean {
+  return structure === "general_partnership";
+}
+
+/** Texas questions apply when the business is formed in or does business in Texas. */
+export function isTexasRelevant(
+  formationState: string | null | undefined,
+  operatingState: string | null | undefined,
+): boolean {
+  return formationState === "TX" || operatingState === "TX";
+}
+
+export type TexasTaxableEntityStatus = "taxable" | "not_taxable" | "unknown";
+
+/**
+ * Whether the business is a Texas franchise-tax taxable entity.
+ * - An ordinary sole proprietorship (not organised as an LLC) is not a
+ *   taxable entity, so it gets no franchise report, PIR or OIR.
+ * - A general partnership owned entirely by natural persons is excluded
+ *   (subject to the Comptroller's conditions); other general partnerships
+ *   are taxable entities.
+ * - LLCs, corporations and limited partnerships are taxable entities.
+ */
+export function texasTaxableEntityStatus(
+  structure: LegalStructure,
+  gpOwnedByNaturalPersons: boolean | null,
+): TexasTaxableEntityStatus {
+  switch (structure) {
+    case "sole_proprietorship":
+      return "not_taxable";
+    case "general_partnership":
+      if (gpOwnedByNaturalPersons === null) return "unknown";
+      return gpOwnedByNaturalPersons ? "not_taxable" : "taxable";
+    case "llc":
+    case "corporation":
+    case "limited_partnership":
+      return "taxable";
+  }
+}
+
+/** Threshold and first-report questions are asked only for Texas taxable entities. */
+export function showsTexasFranchiseQuestions(
+  structure: LegalStructure,
+  gpOwnedByNaturalPersons: boolean | null,
+): boolean {
+  return texasTaxableEntityStatus(structure, gpOwnedByNaturalPersons) === "taxable";
+}
+
+// ---------------------------------------------------------------------------
 // The profile as stored in public.businesses
 // ---------------------------------------------------------------------------
 
 export type BusinessProfile = {
   name: string;
-  state: string;
+  formation_state: string;
+  operating_state: string;
   legal_structure: LegalStructure;
   tax_treatment: TaxTreatment;
+  gp_owned_by_natural_persons: boolean | null;
   owner_estimated_tax: EstimatedTaxAnswer | null;
   has_employees: boolean;
   uses_payroll_provider: boolean | null;
@@ -142,6 +192,8 @@ export type BusinessProfile = {
   collects_sales_tax: boolean;
   sales_tax_frequency: SalesTaxFrequency | null;
   tx_revenue_above_threshold: boolean | null;
+  tx_franchise_tax_start_date: string | null;
+  tx_franchise_tax_start_unknown: boolean;
 };
 
 export type RawProfile = Partial<Record<keyof BusinessProfile, string>>;
@@ -160,6 +212,18 @@ function oneOf<T extends string>(list: readonly T[], value: string | undefined):
   return value && (list as readonly string[]).includes(value) ? (value as T) : null;
 }
 
+/** True for a real calendar date in YYYY-MM-DD form. */
+export function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return (
+    date.getUTCFullYear() === y &&
+    date.getUTCMonth() === m - 1 &&
+    date.getUTCDate() === d
+  );
+}
+
 /**
  * Validates raw form values and returns a clean BusinessProfile, or a map of
  * field errors. Questions that are hidden for the chosen answers are stored
@@ -175,8 +239,15 @@ export function validateBusinessProfile(
   if (!name) errors.name = "Enter your business name.";
   else if (name.length > 200) errors.name = "Keep the business name under 200 characters.";
 
-  const state = (raw.state ?? "").trim().toUpperCase();
-  if (!validStates.includes(state)) errors.state = "Choose a state.";
+  const formation_state = (raw.formation_state ?? "").trim().toUpperCase();
+  if (!validStates.includes(formation_state)) {
+    errors.formation_state = "Choose the state where the business was formed.";
+  }
+
+  const operating_state = (raw.operating_state ?? "").trim().toUpperCase();
+  if (!validStates.includes(operating_state)) {
+    errors.operating_state = "Choose the state where the business operates.";
+  }
 
   const legal_structure = oneOf(LEGAL_STRUCTURES, raw.legal_structure);
   if (!legal_structure) errors.legal_structure = "Choose a legal structure.";
@@ -186,6 +257,16 @@ export function validateBusinessProfile(
     errors.tax_treatment = "Choose how the business is taxed federally.";
   } else if (legal_structure && !isValidCombination(legal_structure, tax_treatment)) {
     errors.tax_treatment = "That tax treatment isn't valid for the chosen legal structure.";
+  }
+
+  // General partnerships: owned entirely by natural persons? (RULE_NOTES §1)
+  let gp_owned_by_natural_persons: boolean | null = null;
+  if (legal_structure && showsPartnershipOwnershipQuestion(legal_structure)) {
+    gp_owned_by_natural_persons = parseYesNo(raw.gp_owned_by_natural_persons);
+    if (gp_owned_by_natural_persons === null) {
+      errors.gp_owned_by_natural_persons =
+        "Choose whether the partnership is owned entirely by natural persons.";
+    }
   }
 
   // Item 4 — only when the question applies.
@@ -233,13 +314,32 @@ export function validateBusinessProfile(
     if (!sales_tax_frequency) errors.sales_tax_frequency = "Choose how often you file sales tax.";
   }
 
-  // Item 8 — Texas only.
+  // Item 8 — Texas franchise tax, only for Texas taxable entities.
   let tx_revenue_above_threshold: boolean | null = null;
-  if (state === "TX") {
+  let tx_franchise_tax_start_date: string | null = null;
+  let tx_franchise_tax_start_unknown = false;
+
+  const texasRelevant = isTexasRelevant(formation_state, operating_state);
+  if (
+    texasRelevant &&
+    legal_structure &&
+    showsTexasFranchiseQuestions(legal_structure, gp_owned_by_natural_persons)
+  ) {
     tx_revenue_above_threshold = parseYesNo(raw.tx_revenue_above_threshold);
     if (tx_revenue_above_threshold === null) {
       errors.tx_revenue_above_threshold =
         "Choose whether annualized total revenue is above $2.65M.";
+    }
+
+    tx_franchise_tax_start_unknown = raw.tx_franchise_tax_start_unknown === "yes";
+    if (!tx_franchise_tax_start_unknown) {
+      const date = (raw.tx_franchise_tax_start_date ?? "").trim();
+      if (!isValidIsoDate(date)) {
+        errors.tx_franchise_tax_start_date =
+          "Enter the date the business first became subject to Texas franchise tax, or choose “I don't know”.";
+      } else {
+        tx_franchise_tax_start_date = date;
+      }
     }
   }
 
@@ -249,9 +349,11 @@ export function validateBusinessProfile(
     ok: true,
     profile: {
       name,
-      state,
+      formation_state,
+      operating_state,
       legal_structure: legal_structure!,
       tax_treatment: tax_treatment!,
+      gp_owned_by_natural_persons,
       owner_estimated_tax,
       has_employees: has_employees!,
       uses_payroll_provider,
@@ -261,6 +363,8 @@ export function validateBusinessProfile(
       collects_sales_tax: collects_sales_tax!,
       sales_tax_frequency,
       tx_revenue_above_threshold,
+      tx_franchise_tax_start_date,
+      tx_franchise_tax_start_unknown,
     },
   };
 }

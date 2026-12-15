@@ -16,22 +16,23 @@ Model option: Nexus Auto (open + closed models)
 ## 2026-12-15 (evening) — Day 1 build: foundations, auth, onboarding
 
 - Date and timezone: 2026-12-15, SAST (work continued past midnight into 2026-12-16 SAST).
-- Tool and verified Nexus connection: Claude Code. Whether this session was launched through Nexus and which models Nexus Auto routed to were not visible from inside the session — Charon to confirm from the Nexus dashboard.
+- Tool and verified Nexus connection: Claude Code, launched through `nexus claude` (confirmed by Charon).
 - Work completed:
   - `.env*` ignored before any other file; `.env.local` never staged.
   - Next.js 16.5.2 (App Router) + TypeScript + Tailwind v4 scaffold, cleaned landing page.
   - Supabase schema migration `0001_init.sql`: all section 7 tables, enums, indexes and row-level security on every table. Applied in Supabase; all 7 tables confirmed by Charon.
   - Supabase client helpers (`lib/supabase/`), email magic-link sign-in, auth callback route, session refresh + route guard in `proxy.ts`, sign-out. Sign-in confirmed working end to end by Charon.
-  - Business profile onboarding at `/onboarding` (brief 4.1): legal structure and federal tax treatment asked separately with only valid combinations, conditional estimated-tax / employee / sales-tax / Texas-threshold questions. Rules live in pure `lib/onboarding/profile.ts`.
-  - Migration `0002_constraints_and_invoice_details.sql` written but **not yet applied**: same-business composite foreign keys for `invoices.customer_id` and `expenses.linked_expense_id`, unique `owner_id` on `businesses`, `updated_at` trigger, invoice-PDF columns on `businesses`.
-  - Vitest added; 15 unit tests for the onboarding rules.
-- Commit or pull request: six commits on `main`, ending with "Add migration 0002…". The local history was rebased onto the repository's existing ChatGPT setup commits so the earlier documentation was kept.
-- Models shown in Nexus, or "not visible": not visible from the session — to be filled in from the Nexus dashboard.
+  - Business profile onboarding at `/onboarding` (brief 4.1, with the corrections in `docs/RULE_NOTES.md`): legal structure and federal tax treatment asked separately with only valid combinations, conditional estimated-tax / employee / sales-tax questions; separate state of formation and state of operation; general-partnership "owned entirely by natural persons?" question; Texas franchise-tax questions (revenue threshold, date first subject to franchise tax or "I don't know") asked only of Texas taxable entities — an ordinary sole proprietorship and a natural-persons general partnership get no franchise/PIR/OIR. Rules live in pure `lib/onboarding/profile.ts`.
+  - Migration `0002_constraints_and_invoice_details.sql` written but **not yet applied**: same-business composite foreign keys for `invoices.customer_id` and `expenses.linked_expense_id`, unique `owner_id` on `businesses`, `updated_at` trigger, invoice-PDF columns on `businesses`, and the new onboarding columns (`formation_state`, `gp_owned_by_natural_persons`, `tx_franchise_tax_start_date`, `tx_franchise_tax_start_unknown`; `state` renamed to `operating_state`).
+  - `BRIEF.md` 6.5 and 6.7 updated to match `docs/RULE_NOTES.md`; `CLAUDE.md` now states that `BRIEF.md` wins for scope and plan and `docs/RULE_NOTES.md` wins for compliance rules.
+  - Vitest added; 29 unit tests for the onboarding rules.
+- Commit or pull request: commits on `main`, ending with "Add RULE_NOTES onboarding fields and sync docs". The local history was rebased onto the repository's existing ChatGPT setup commits so the earlier documentation was kept.
+- Models shown in Nexus, or "not visible": visible in the Nexus status bar — routing through DeepSeek V4.1 Flash 1214 Ultrafast and DeepSeek V4.1 Flash 1017 Ultra-fast, 97% cache hit rate, about 920 tokens/sec.
 - Measured timing, if recorded: not recorded.
 - Observations:
   - Next.js 16 renamed `middleware` to `proxy`, and with Cache Components enabled any page reading cookies needs a `<Suspense>` boundary — the protected pages use that pattern.
   - The repository already contained planning docs and `docs/RULE_NOTES.md` (prepared with ChatGPT); those were merged, not overwritten.
-- Checks run and results: `npm test` — 15/15 passed. `npm run lint` — clean. `npm run build` — succeeded. Route probes on the production server: `/dashboard` redirected to `/login?next=%2Fdashboard`, `/auth/callback` without a code redirected to `/login?error=link`.
+- Checks run and results: `npm test` — 29/29 passed. `npm run lint` — clean. `npm run build` — succeeded. Route probes on the production server: `/dashboard` redirected to `/login?next=%2Fdashboard`, `/auth/callback` without a code redirected to `/login?error=link`.
 - Remaining limitations: migration 0002 not applied; vision-model test on three receipts not done; Vercel not set up; no calendar, invoices, receipts or cash overview yet.
 
 ## Build session record

@@ -15,8 +15,12 @@ import {
   TAX_TREATMENT_LABELS,
   TX_NO_TAX_DUE_THRESHOLD_USD,
   defaultEstimatedTaxAnswer,
+  isTexasRelevant,
   showsEstimatedTaxQuestion,
+  showsPartnershipOwnershipQuestion,
+  showsTexasFranchiseQuestions,
   taxTreatmentsFor,
+  texasTaxableEntityStatus,
   type LegalStructure,
   type TaxTreatment,
 } from "@/lib/onboarding/profile";
@@ -27,9 +31,11 @@ const initialState: OnboardingState = { status: "idle", errors: {} };
 
 type Values = {
   name: string;
-  state: string;
+  formation_state: string;
+  operating_state: string;
   legal_structure: string;
   tax_treatment: string;
+  gp_owned_by_natural_persons: string;
   owner_estimated_tax: string;
   has_employees: string;
   uses_payroll_provider: string;
@@ -39,13 +45,17 @@ type Values = {
   collects_sales_tax: string;
   sales_tax_frequency: string;
   tx_revenue_above_threshold: string;
+  tx_franchise_tax_start_date: string;
+  tx_franchise_tax_start_unknown: string;
 };
 
 const emptyValues: Values = {
   name: "",
-  state: "",
+  formation_state: "",
+  operating_state: "",
   legal_structure: "",
   tax_treatment: "",
+  gp_owned_by_natural_persons: "",
   owner_estimated_tax: "",
   has_employees: "",
   uses_payroll_provider: "",
@@ -55,6 +65,8 @@ const emptyValues: Values = {
   collects_sales_tax: "",
   sales_tax_frequency: "",
   tx_revenue_above_threshold: "",
+  tx_franchise_tax_start_date: "",
+  tx_franchise_tax_start_unknown: "",
 };
 
 function FieldError({ message }: { message?: string }) {
@@ -158,6 +170,8 @@ export function OnboardingForm() {
         owner_estimated_tax: treatment
           ? (defaultEstimatedTaxAnswer(treatment as TaxTreatment) ?? "")
           : "",
+        gp_owned_by_natural_persons:
+          structure === "general_partnership" ? v.gp_owned_by_natural_persons : "",
       };
     });
   }
@@ -172,9 +186,16 @@ export function OnboardingForm() {
     }));
   }
 
-  const treatments = values.legal_structure
-    ? taxTreatmentsFor(values.legal_structure as LegalStructure)
-    : [];
+  function toggleStartUnknown(checked: boolean) {
+    setValues((v) => ({
+      ...v,
+      tx_franchise_tax_start_unknown: checked ? "yes" : "",
+      tx_franchise_tax_start_date: checked ? "" : v.tx_franchise_tax_start_date,
+    }));
+  }
+
+  const structure = (values.legal_structure || null) as LegalStructure | null;
+  const treatments = structure ? taxTreatmentsFor(structure) : [];
 
   const showEstimatedTax =
     !!values.tax_treatment &&
@@ -182,11 +203,25 @@ export function OnboardingForm() {
 
   const hasEmployees = values.has_employees === "yes";
   const collectsSalesTax = values.collects_sales_tax === "yes";
-  const isTexas = values.state === "TX";
+
+  const gpOwnedAnswer =
+    values.gp_owned_by_natural_persons === ""
+      ? null
+      : values.gp_owned_by_natural_persons === "yes";
+
+  const texasRelevant = isTexasRelevant(
+    values.formation_state,
+    values.operating_state,
+  );
+  const txStatus =
+    structure && texasRelevant
+      ? texasTaxableEntityStatus(structure, gpOwnedAnswer)
+      : "unknown";
+  const showTxFranchise =
+    structure !== null && showsTexasFranchiseQuestions(structure, gpOwnedAnswer);
 
   const inputClass =
     "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10";
-  const radioOptions = { value: values.owner_estimated_tax, onChange: (v: string) => set("owner_estimated_tax", v) };
 
   return (
     <form action={formAction} className="flex flex-col gap-6" noValidate>
@@ -207,11 +242,11 @@ export function OnboardingForm() {
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm font-medium">
-            State of formation / where you do business
+            State of formation
             <select
-              name="state"
-              value={values.state}
-              onChange={(e) => set("state", e.target.value)}
+              name="formation_state"
+              value={values.formation_state}
+              onChange={(e) => set("formation_state", e.target.value)}
               className={inputClass}
             >
               <option value="">Choose a state</option>
@@ -221,7 +256,25 @@ export function OnboardingForm() {
                 </option>
               ))}
             </select>
-            <FieldError message={errors.state} />
+            <FieldError message={errors.formation_state} />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            State where the business operates
+            <select
+              name="operating_state"
+              value={values.operating_state}
+              onChange={(e) => set("operating_state", e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Choose a state</option>
+              {US_STATES.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <FieldError message={errors.operating_state} />
           </label>
         </div>
       </Section>
@@ -246,6 +299,23 @@ export function OnboardingForm() {
           ))}
         </select>
         <FieldError message={errors.legal_structure} />
+
+        {structure && showsPartnershipOwnershipQuestion(structure) && (
+          <div className="mt-4 ml-1 border-l-2 border-zinc-200 pl-4">
+            <RadioRow
+              name="gp_owned_by_natural_persons"
+              legend="Is the general partnership owned entirely by natural persons?"
+              value={values.gp_owned_by_natural_persons}
+              onChange={(v) => set("gp_owned_by_natural_persons", v)}
+              options={YES_NO}
+              error={errors.gp_owned_by_natural_persons}
+            />
+            <p className="mt-2 text-xs text-zinc-500">
+              A general partnership owned entirely by natural persons is
+              generally not a Texas franchise-tax taxable entity.
+            </p>
+          </div>
+        )}
       </Section>
 
       <Section
@@ -253,7 +323,7 @@ export function OnboardingForm() {
         title="Federal tax treatment"
         hint="How the business is taxed federally. This drives federal obligations and is separate from the legal structure."
       >
-        {!values.legal_structure ? (
+        {!structure ? (
           <p className="text-sm text-zinc-500">
             Choose a legal structure first to see the valid options.
           </p>
@@ -281,7 +351,8 @@ export function OnboardingForm() {
           <RadioRow
             name="owner_estimated_tax"
             legend="Do you (the owner) make quarterly estimated tax payments?"
-            {...radioOptions}
+            value={values.owner_estimated_tax}
+            onChange={(v) => set("owner_estimated_tax", v)}
             options={ESTIMATED_TAX_ANSWERS.map((a) => ({
               value: a,
               label: ESTIMATED_TAX_LABELS[a],
@@ -387,23 +458,64 @@ export function OnboardingForm() {
         </div>
       </Section>
 
-      {isTexas && (
+      {texasRelevant && structure && (
         <Section
           number={8}
-          title="Texas franchise tax threshold"
-          hint={`Texas only. The no-tax-due threshold for the 2026 and 2027 reports is $${TX_NO_TAX_DUE_THRESHOLD_USD.toLocaleString("en-US")}.`}
+          title="Texas franchise tax"
+          hint="Texas only. We use these answers to decide whether you have a franchise tax report, PIR or OIR, and when your first report is due."
         >
-          <RadioRow
-            name="tx_revenue_above_threshold"
-            legend="Is your annualized total revenue above $2.65 million?"
-            value={values.tx_revenue_above_threshold}
-            onChange={(v) => set("tx_revenue_above_threshold", v)}
-            options={[
-              { value: "no", label: "No, at or below $2.65 million" },
-              { value: "yes", label: "Yes, above $2.65 million" },
-            ]}
-            error={errors.tx_revenue_above_threshold}
-          />
+          {txStatus === "not_taxable" ? (
+            <p className="rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
+              {structure === "sole_proprietorship"
+                ? "An ordinary sole proprietorship (not an LLC) is generally not a Texas franchise-tax taxable entity, so we won't add a franchise tax report, PIR or OIR. Any sales tax filing you told us about is still included."
+                : "A general partnership owned entirely by natural persons is generally not a Texas franchise-tax taxable entity, so we won't add a franchise tax report, PIR or OIR. Any sales tax filing you told us about is still included."}
+            </p>
+          ) : txStatus === "taxable" && showTxFranchise ? (
+            <div className="flex flex-col gap-5">
+              <RadioRow
+                name="tx_revenue_above_threshold"
+                legend={`Is your annualized total revenue above $${TX_NO_TAX_DUE_THRESHOLD_USD.toLocaleString("en-US")} (the no-tax-due threshold for the 2026 and 2027 reports)?`}
+                value={values.tx_revenue_above_threshold}
+                onChange={(v) => set("tx_revenue_above_threshold", v)}
+                options={[
+                  { value: "no", label: "No, at or below $2.65 million" },
+                  { value: "yes", label: "Yes, above $2.65 million" },
+                ]}
+                error={errors.tx_revenue_above_threshold}
+              />
+
+              <fieldset>
+                <legend className="text-sm font-medium">
+                  When did the business first become subject to Texas franchise
+                  tax?
+                </legend>
+                <p className="mt-1 text-xs text-zinc-500">
+                  The first annual report is generally due May 15 of the
+                  following year. If you&apos;re not sure, we&apos;ll add a task
+                  to confirm the date with the Texas Comptroller.
+                </p>
+                <input
+                  type="date"
+                  name="tx_franchise_tax_start_date"
+                  value={values.tx_franchise_tax_start_date}
+                  onChange={(e) => set("tx_franchise_tax_start_date", e.target.value)}
+                  disabled={values.tx_franchise_tax_start_unknown === "yes"}
+                  className={`${inputClass} mt-2 disabled:bg-zinc-100 disabled:text-zinc-400`}
+                />
+                <label className="mt-2 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="tx_franchise_tax_start_unknown"
+                    value="yes"
+                    checked={values.tx_franchise_tax_start_unknown === "yes"}
+                    onChange={(e) => toggleStartUnknown(e.target.checked)}
+                  />
+                  <span>I don&apos;t know the date</span>
+                </label>
+                <FieldError message={errors.tx_franchise_tax_start_date} />
+              </fieldset>
+            </div>
+          ) : null}
         </Section>
       )}
 
