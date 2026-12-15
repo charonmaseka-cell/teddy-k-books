@@ -1,0 +1,427 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import {
+  DEPOSIT_SCHEDULE_LABELS,
+  DEPOSIT_SCHEDULES,
+  ESTIMATED_TAX_ANSWERS,
+  ESTIMATED_TAX_LABELS,
+  LEGAL_STRUCTURES,
+  LEGAL_STRUCTURE_LABELS,
+  PAYROLL_FILINGS,
+  PAYROLL_FILING_LABELS,
+  SALES_TAX_FREQUENCIES,
+  SALES_TAX_FREQUENCY_LABELS,
+  TAX_TREATMENT_LABELS,
+  TX_NO_TAX_DUE_THRESHOLD_USD,
+  defaultEstimatedTaxAnswer,
+  showsEstimatedTaxQuestion,
+  taxTreatmentsFor,
+  type LegalStructure,
+  type TaxTreatment,
+} from "@/lib/onboarding/profile";
+import { US_STATES } from "@/lib/onboarding/states";
+import { saveBusinessProfile, type OnboardingState } from "./actions";
+
+const initialState: OnboardingState = { status: "idle", errors: {} };
+
+type Values = {
+  name: string;
+  state: string;
+  legal_structure: string;
+  tax_treatment: string;
+  owner_estimated_tax: string;
+  has_employees: string;
+  uses_payroll_provider: string;
+  payroll_filing: string;
+  deposit_schedule: string;
+  pays_contractors: string;
+  collects_sales_tax: string;
+  sales_tax_frequency: string;
+  tx_revenue_above_threshold: string;
+};
+
+const emptyValues: Values = {
+  name: "",
+  state: "",
+  legal_structure: "",
+  tax_treatment: "",
+  owner_estimated_tax: "",
+  has_employees: "",
+  uses_payroll_provider: "",
+  payroll_filing: "",
+  deposit_schedule: "",
+  pays_contractors: "",
+  collects_sales_tax: "",
+  sales_tax_frequency: "",
+  tx_revenue_above_threshold: "",
+};
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="mt-1 text-sm text-red-700">
+      {message}
+    </p>
+  );
+}
+
+function Section({
+  number,
+  title,
+  hint,
+  children,
+}: {
+  number: number;
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="border-t border-zinc-200 pt-6">
+      <h2 className="text-base font-semibold">
+        <span className="mr-2 text-zinc-400">{number}.</span>
+        {title}
+      </h2>
+      {hint && <p className="mt-1 text-sm text-zinc-600">{hint}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function RadioRow({
+  name,
+  legend,
+  value,
+  onChange,
+  options,
+  error,
+}: {
+  name: string;
+  legend: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  error?: string;
+}) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium">{legend}</legend>
+      <div className="mt-2 flex flex-col gap-2">
+        {options.map((option) => (
+          <label key={option.value} className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+              className="mt-0.5"
+            />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+      <FieldError message={error} />
+    </fieldset>
+  );
+}
+
+const YES_NO = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+];
+
+export function OnboardingForm() {
+  const [values, setValues] = useState<Values>(emptyValues);
+  const [state, formAction, pending] = useActionState(
+    saveBusinessProfile,
+    initialState,
+  );
+
+  const errors = state.errors;
+
+  function set<K extends keyof Values>(key: K, value: Values[K]) {
+    setValues((v) => ({ ...v, [key]: value }));
+  }
+
+  function changeStructure(structure: string) {
+    setValues((v) => {
+      const treatments = taxTreatmentsFor(structure as LegalStructure);
+      const keepTreatment =
+        v.tax_treatment && treatments.includes(v.tax_treatment as TaxTreatment);
+      const treatment = keepTreatment ? v.tax_treatment : "";
+      return {
+        ...v,
+        legal_structure: structure,
+        tax_treatment: treatment,
+        owner_estimated_tax: treatment
+          ? (defaultEstimatedTaxAnswer(treatment as TaxTreatment) ?? "")
+          : "",
+      };
+    });
+  }
+
+  function changeTreatment(treatment: string) {
+    setValues((v) => ({
+      ...v,
+      tax_treatment: treatment,
+      owner_estimated_tax: treatment
+        ? (defaultEstimatedTaxAnswer(treatment as TaxTreatment) ?? "")
+        : "",
+    }));
+  }
+
+  const treatments = values.legal_structure
+    ? taxTreatmentsFor(values.legal_structure as LegalStructure)
+    : [];
+
+  const showEstimatedTax =
+    !!values.tax_treatment &&
+    showsEstimatedTaxQuestion(values.tax_treatment as TaxTreatment);
+
+  const hasEmployees = values.has_employees === "yes";
+  const collectsSalesTax = values.collects_sales_tax === "yes";
+  const isTexas = values.state === "TX";
+
+  const inputClass =
+    "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10";
+  const radioOptions = { value: values.owner_estimated_tax, onChange: (v: string) => set("owner_estimated_tax", v) };
+
+  return (
+    <form action={formAction} className="flex flex-col gap-6" noValidate>
+      <Section number={1} title="Your business">
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Business name
+            <input
+              type="text"
+              name="name"
+              value={values.name}
+              onChange={(e) => set("name", e.target.value)}
+              autoComplete="organization"
+              placeholder="Maple & Main Bakery LLC"
+              className={inputClass}
+            />
+            <FieldError message={errors.name} />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            State of formation / where you do business
+            <select
+              name="state"
+              value={values.state}
+              onChange={(e) => set("state", e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Choose a state</option>
+              {US_STATES.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <FieldError message={errors.state} />
+          </label>
+        </div>
+      </Section>
+
+      <Section
+        number={2}
+        title="Legal structure"
+        hint="How the business is set up. This drives state obligations."
+      >
+        <select
+          name="legal_structure"
+          value={values.legal_structure}
+          onChange={(e) => changeStructure(e.target.value)}
+          aria-label="Legal structure"
+          className={inputClass}
+        >
+          <option value="">Choose a legal structure</option>
+          {LEGAL_STRUCTURES.map((s) => (
+            <option key={s} value={s}>
+              {LEGAL_STRUCTURE_LABELS[s]}
+            </option>
+          ))}
+        </select>
+        <FieldError message={errors.legal_structure} />
+      </Section>
+
+      <Section
+        number={3}
+        title="Federal tax treatment"
+        hint="How the business is taxed federally. This drives federal obligations and is separate from the legal structure."
+      >
+        {!values.legal_structure ? (
+          <p className="text-sm text-zinc-500">
+            Choose a legal structure first to see the valid options.
+          </p>
+        ) : (
+          <RadioRow
+            name="tax_treatment"
+            legend="How is the business taxed federally?"
+            value={values.tax_treatment}
+            onChange={changeTreatment}
+            options={treatments.map((t) => ({
+              value: t,
+              label: TAX_TREATMENT_LABELS[t],
+            }))}
+            error={errors.tax_treatment}
+          />
+        )}
+      </Section>
+
+      {showEstimatedTax && (
+        <Section
+          number={4}
+          title="Personal estimated tax"
+          hint="This is about you, the owner, not the business."
+        >
+          <RadioRow
+            name="owner_estimated_tax"
+            legend="Do you (the owner) make quarterly estimated tax payments?"
+            {...radioOptions}
+            options={ESTIMATED_TAX_ANSWERS.map((a) => ({
+              value: a,
+              label: ESTIMATED_TAX_LABELS[a],
+            }))}
+            error={errors.owner_estimated_tax}
+          />
+          {values.owner_estimated_tax === "not_sure" && (
+            <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              We&apos;ll show estimated tax reminders tagged{" "}
+              <strong>confirm with your CPA</strong>.
+            </p>
+          )}
+        </Section>
+      )}
+
+      <Section number={5} title="Employees">
+        <div className="flex flex-col gap-4">
+          <RadioRow
+            name="has_employees"
+            legend="Do you have W-2 employees?"
+            value={values.has_employees}
+            onChange={(v) => set("has_employees", v)}
+            options={[
+              { value: "no", label: "No employees" },
+              { value: "yes", label: "Yes, I have employees" },
+            ]}
+            error={errors.has_employees}
+          />
+
+          {hasEmployees && (
+            <div className="ml-1 flex flex-col gap-5 border-l-2 border-zinc-200 pl-4">
+              <RadioRow
+                name="uses_payroll_provider"
+                legend="Do you use a payroll provider (Gusto, ADP, etc.)?"
+                value={values.uses_payroll_provider}
+                onChange={(v) => set("uses_payroll_provider", v)}
+                options={YES_NO}
+                error={errors.uses_payroll_provider}
+              />
+              <RadioRow
+                name="payroll_filing"
+                legend="Which payroll return do you file?"
+                value={values.payroll_filing}
+                onChange={(v) => set("payroll_filing", v)}
+                options={PAYROLL_FILINGS.map((f) => ({
+                  value: f,
+                  label: PAYROLL_FILING_LABELS[f],
+                }))}
+                error={errors.payroll_filing}
+              />
+              <RadioRow
+                name="deposit_schedule"
+                legend="What is your payroll tax deposit schedule?"
+                value={values.deposit_schedule}
+                onChange={(v) => set("deposit_schedule", v)}
+                options={DEPOSIT_SCHEDULES.map((d) => ({
+                  value: d,
+                  label: DEPOSIT_SCHEDULE_LABELS[d],
+                }))}
+                error={errors.deposit_schedule}
+              />
+            </div>
+          )}
+        </div>
+      </Section>
+
+      <Section number={6} title="Independent contractors">
+        <RadioRow
+          name="pays_contractors"
+          legend="Do you pay independent contractors (1099-NEC)?"
+          value={values.pays_contractors}
+          onChange={(v) => set("pays_contractors", v)}
+          options={YES_NO}
+          error={errors.pays_contractors}
+        />
+      </Section>
+
+      <Section number={7} title="Sales tax">
+        <div className="flex flex-col gap-4">
+          <RadioRow
+            name="collects_sales_tax"
+            legend="Do you collect sales tax?"
+            value={values.collects_sales_tax}
+            onChange={(v) => set("collects_sales_tax", v)}
+            options={YES_NO}
+            error={errors.collects_sales_tax}
+          />
+          {collectsSalesTax && (
+            <div className="ml-1 border-l-2 border-zinc-200 pl-4">
+              <RadioRow
+                name="sales_tax_frequency"
+                legend="How often do you file sales tax?"
+                value={values.sales_tax_frequency}
+                onChange={(v) => set("sales_tax_frequency", v)}
+                options={SALES_TAX_FREQUENCIES.map((f) => ({
+                  value: f,
+                  label: SALES_TAX_FREQUENCY_LABELS[f],
+                }))}
+                error={errors.sales_tax_frequency}
+              />
+            </div>
+          )}
+        </div>
+      </Section>
+
+      {isTexas && (
+        <Section
+          number={8}
+          title="Texas franchise tax threshold"
+          hint={`Texas only. The no-tax-due threshold for the 2026 and 2027 reports is $${TX_NO_TAX_DUE_THRESHOLD_USD.toLocaleString("en-US")}.`}
+        >
+          <RadioRow
+            name="tx_revenue_above_threshold"
+            legend="Is your annualized total revenue above $2.65 million?"
+            value={values.tx_revenue_above_threshold}
+            onChange={(v) => set("tx_revenue_above_threshold", v)}
+            options={[
+              { value: "no", label: "No, at or below $2.65 million" },
+              { value: "yes", label: "Yes, above $2.65 million" },
+            ]}
+            error={errors.tx_revenue_above_threshold}
+          />
+        </Section>
+      )}
+
+      {state.status === "error" && state.message && (
+        <p role="alert" className="text-sm text-red-700">
+          {state.message}
+        </p>
+      )}
+
+      <div className="border-t border-zinc-200 pt-6">
+        <button
+          type="submit"
+          disabled={pending}
+          className="w-full rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        >
+          {pending ? "Saving…" : "Save business profile"}
+        </button>
+      </div>
+    </form>
+  );
+}
