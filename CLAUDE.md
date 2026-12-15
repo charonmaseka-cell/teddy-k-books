@@ -49,6 +49,7 @@ Deferred / out of MVP (do not build without asking):
 
 - **No Teddy K Group private data, ever.** No real company names, registration or tax numbers, client names, invoices, amounts, bank details, emails or documents in code, seed data, tests, screenshots or the video. All demo data is invented (the demo business is the fictional "Maple & Main Bakery LLC").
 - **No secrets in the repo.** Secrets live in `.env.local` and Vercel env vars only. `.env*` is in `.gitignore` from the first commit (with `!.env.example`). Never invent a key or URL. Never commit, print or paste real values into docs, logs or chat.
+- **Every migration that creates a table must include its grants** to `authenticated` and `service_role` — **never `anon`**. This Supabase project does not auto-grant table privileges; RLS policies alone are not enough (a missing grant fails with `42501 permission denied`). See `supabase/migrations/0003_grants.sql`.
 - **Commit after every working step.** Small, descriptive commits on `main`.
 - **The GitHub repo stays private** until Charon switches it to public just before submitting.
 - Keep `NEXUS_LOG.md` updated after each session. Record only what was actually observed — mark unknown model routing, timings and spend as unknown.
