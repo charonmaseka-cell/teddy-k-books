@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { signOut } from "@/app/auth/actions";
 import {
@@ -14,6 +15,9 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata = { title: "Dashboard · Teddy K Books" };
 
 async function DashboardContent() {
+  // Auth-gated page: render at request time, never during prerendering.
+  await connection();
+
   const supabase = await createClient();
   const {
     data: { user },

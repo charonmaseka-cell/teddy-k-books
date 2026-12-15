@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingForm } from "./onboarding-form";
@@ -6,6 +7,10 @@ import { OnboardingForm } from "./onboarding-form";
 export const metadata = { title: "Business profile · Teddy K Books" };
 
 async function OnboardingGate() {
+  // Auth-gated page: wait for the actual request before reading cookies or
+  // the clock, so nothing here runs during prerendering.
+  await connection();
+
   const supabase = await createClient();
   const {
     data: { user },

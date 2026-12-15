@@ -27,7 +27,7 @@ import {
 import { US_STATES } from "@/lib/onboarding/states";
 import { saveBusinessProfile, type OnboardingState } from "./actions";
 
-const initialState: OnboardingState = { status: "idle", errors: {} };
+const initialState: OnboardingState = { status: "idle", errors: {}, attempt: 0 };
 
 type Values = {
   name: string;
@@ -224,7 +224,15 @@ export function OnboardingForm() {
     "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10";
 
   return (
-    <form action={formAction} className="flex flex-col gap-6" noValidate>
+    // React resets the DOM form after a form action finishes. Remounting the
+    // form on each completed attempt re-applies every controlled answer from
+    // state, so nothing the owner typed or picked is lost on a failed save.
+    <form
+      key={state.attempt}
+      action={formAction}
+      className="flex flex-col gap-6"
+      noValidate
+    >
       <Section number={1} title="Your business">
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1.5 text-sm font-medium">
