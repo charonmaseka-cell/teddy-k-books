@@ -1,0 +1,32 @@
+# Dependencies and generated output
+/node_modules/
+/.next/
+/out/
+/dist/
+/build/
+/coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files; the committed template contains no values
+.env*
+!.env.example
+
+# Hosting and local service state
+/.vercel/
+/.supabase/
+/supabase/.temp/
+/supabase/.branches/
+
+# Credentials, local uploads and private submission evidence
+*.pem
+*.key
+/private-data/
+/private-evidence/
+/local-uploads/
+/receipts-local/
+
+# Logs and machine-specific files
+*.log
+.DS_Store
+Thumbs.db
