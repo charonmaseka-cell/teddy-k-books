@@ -3,7 +3,7 @@
  * Pure functions only — no database, no UI, no I/O.
  */
 
-import { addMonths, diffInDays, parseIsoDate, yearOf } from "./dates";
+import { addDays, addMonths, diffInDays, parseIsoDate, yearOf } from "./dates";
 import { usFederalPack } from "./us-federal";
 import { usTexasPack } from "./us-tx";
 import type {
@@ -25,6 +25,11 @@ export interface GenerateOptions {
   months?: number;
   /** Dates the owner entered for states without a rules pack (shown unchanged). */
   ownerEntered?: readonly OwnerEnteredEntry[];
+  /**
+   * Also include obligations due in the last N days so overdue items stay
+   * visible (0 by default). Done items keep status "done".
+   */
+  lookbackDays?: number;
   /** Done ticks and date overrides keyed by obligation id. */
   statusRecords?: Readonly<Record<string, ObligationStatusRecord>>;
 }
@@ -140,7 +145,7 @@ export function generateObligations(
   parseIsoDate(todayIso);
 
   const months = options.months ?? 12;
-  const fromIso = todayIso;
+  const fromIso = addDays(todayIso, -(options.lookbackDays ?? 0));
   const toIso = addMonths(todayIso, months);
 
   const firstYear = yearOf(fromIso) - 1;

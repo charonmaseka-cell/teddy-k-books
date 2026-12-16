@@ -30,7 +30,7 @@ async function DashboardContent() {
     .maybeSingle();
   if (!business) redirect("/onboarding");
 
-  const [invoicesResult, paymentsResult, expensesResult] = await Promise.all([
+  const [invoicesResult, paymentsResult, expensesResult, statusResult] = await Promise.all([
     supabase
       .from("invoices")
       .select("id, number, issue_date, status, total, customers(name)")
@@ -46,6 +46,10 @@ async function DashboardContent() {
       .select("amount")
       .eq("business_id", business.id)
       .eq("confirmed", true),
+    supabase
+      .from("obligation_status")
+      .select("obligation_key, period, status, override_date")
+      .eq("business_id", business.id),
   ]);
 
   const invoices: HomeInvoice[] = (invoicesResult.data ?? []).map((row) => {
@@ -69,19 +73,40 @@ async function DashboardContent() {
     0,
   );
 
-  const obligations = generateObligations(business, todayIso());
+  const obligations = generateObligations(business, todayIso(), {
+    lookbackDays: 30,
+    statusRecords: Object.fromEntries(
+      (statusResult.data ?? []).map((row) => [
+        `${row.obligation_key}:${row.period}`,
+        { status: row.status as "upcoming" | "done", overrideDate: row.override_date },
+      ]),
+    ),
+  });
+
+  const toDeadline = (o: (typeof obligations)[number]): HomeDeadline => ({
+    id: o.id,
+    title: o.title,
+    dueDate: o.dueDate as string,
+    sourceUrl: o.sourceUrl,
+    lastChecked: o.lastChecked,
+    tags: o.tags,
+    notes: o.notes,
+  });
+
+  const overdue: HomeDeadline[] = obligations
+    .filter((o) => o.status === "overdue" && o.dueDate)
+    .map(toDeadline);
+
   const deadlines: HomeDeadline[] = obligations
-    .filter((o) => !o.unresolved && o.dueDate && o.status !== "done")
+    .filter(
+      (o) =>
+        !o.unresolved &&
+        o.dueDate &&
+        o.status !== "done" &&
+        o.status !== "overdue",
+    )
     .slice(0, 5)
-    .map((o) => ({
-      id: o.id,
-      title: o.title,
-      dueDate: o.dueDate as string,
-      sourceUrl: o.sourceUrl,
-      lastChecked: o.lastChecked,
-      tags: o.tags,
-      notes: o.notes,
-    }));
+    .map(toDeadline);
 
   return (
     <HomeDashboard
@@ -90,6 +115,7 @@ async function DashboardContent() {
       setAsideRate={DEFAULT_SET_ASIDE_RATE}
       invoices={invoices}
       deadlines={deadlines}
+      overdue={overdue}
     />
   );
 }

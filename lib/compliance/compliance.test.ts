@@ -623,3 +623,40 @@ describe("window, sorting and status", () => {
     expect(overridden?.dueDate).toBe("2027-03-15"); // computed date is kept; override applies to status
   });
 });
+
+describe("overdue window (lookbackDays)", () => {
+  it("includes deadlines from the last 30 days as overdue", () => {
+    const obligations = generateObligations(mapleAndMain, "2026-12-16", {
+      lookbackDays: 30,
+    });
+    const item = byId(obligations, "federal-payroll-deposits:2026-11");
+    expect(item?.dueDate).toBe("2026-12-15");
+    expect(item?.status).toBe("overdue");
+  });
+
+  it("excludes past deadlines when no lookback is requested", () => {
+    expect(
+      byId(generateObligations(mapleAndMain, "2026-12-16"), "federal-payroll-deposits:2026-11"),
+    ).toBeUndefined();
+  });
+
+  it("keeps done items as done even inside the overdue window", () => {
+    const obligations = generateObligations(mapleAndMain, "2026-12-16", {
+      lookbackDays: 30,
+      statusRecords: {
+        "federal-payroll-deposits:2026-11": { status: "done" },
+      },
+    });
+    expect(byId(obligations, "federal-payroll-deposits:2026-11")?.status).toBe("done");
+  });
+
+  it("does not include deadlines older than the lookback window", () => {
+    const obligations = generateObligations(mapleAndMain, "2027-02-16", {
+      lookbackDays: 30,
+    });
+    // Due 2027-02-01 → 15 days back, included.
+    expect(byId(obligations, "federal-940:2026")?.status).toBe("overdue");
+    // Due 2027-01-15 → 32 days back, excluded.
+    expect(byId(obligations, "federal-1040-es:2026-Q4")).toBeUndefined();
+  });
+});

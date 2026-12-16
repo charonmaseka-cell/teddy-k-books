@@ -234,6 +234,7 @@ async function CalendarContent() {
   );
 
   const obligations = generateObligations(business, todayIso(), {
+    lookbackDays: 30,
     statusRecords,
     ownerEntered: (customResult.data ?? []).map((row) => ({
       key: row.id as string,
@@ -244,7 +245,11 @@ async function CalendarContent() {
     })),
   });
 
-  const dated = obligations.filter((o) => !o.unresolved && o.dueDate);
+  // Overdue (last 30 days, not ticked off) gets its own section at the top.
+  const overdue = obligations.filter((o) => o.status === "overdue" && o.dueDate);
+  const dated = obligations.filter(
+    (o) => !o.unresolved && o.dueDate && o.status !== "overdue",
+  );
   const unresolved = obligations.filter((o) => o.unresolved);
 
   const byMonth = new Map<string, Obligation[]>();
@@ -267,6 +272,25 @@ async function CalendarContent() {
         The next 12 months, built from your business profile. Tick items off,
         or set your own date if yours differs.
       </p>
+
+      {overdue.length > 0 && (
+        <section aria-labelledby="overdue-heading" className="mt-6">
+          <h2
+            id="overdue-heading"
+            className="border-b border-line pb-3 font-display text-2xl font-semibold text-teal"
+          >
+            Overdue
+          </h2>
+          <p className="mt-2 text-sm text-ink-muted">
+            Deadlines from the last 30 days that you haven&apos;t ticked off.
+          </p>
+          <ul>
+            {overdue.map((obligation) => (
+              <ObligationRow key={obligation.id} obligation={obligation} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {business.has_employees && (
         <section

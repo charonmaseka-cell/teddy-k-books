@@ -40,6 +40,7 @@ export function HomeDashboard({
   setAsideRate: number;
   invoices: HomeInvoice[];
   deadlines: HomeDeadline[];
+  overdue?: HomeDeadline[];
 }) {
   const [showReceiptPanel, setShowReceiptPanel] = useState(false);
   const captureButtonRef = useRef<HTMLButtonElement>(null);
@@ -173,6 +174,22 @@ export function HomeDashboard({
               <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
+          {overdue.length > 0 && (
+            <>
+              <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink">
+                Overdue
+              </h3>
+              <p className="mt-1 text-xs text-ink-muted">
+                From the last 30 days, not ticked off.
+              </p>
+              <ul className="flex flex-col">
+                {overdue.map((deadline) => (
+                  <DeadlineItem key={deadline.id} deadline={deadline} />
+                ))}
+              </ul>
+            </>
+          )}
+
           {deadlines.length === 0 ? (
             <p className="px-1 py-6 text-sm text-ink-muted">
               No deadlines in the next 12 months for your profile yet. Check the
@@ -181,45 +198,7 @@ export function HomeDashboard({
           ) : (
             <ul className="flex flex-col">
               {deadlines.map((deadline) => (
-                <li
-                  key={deadline.id}
-                  className="flex flex-col gap-2 border-b border-line py-4 sm:flex-row sm:items-start sm:justify-between"
-                >
-                  <div>
-                    <p className="text-[15px] font-semibold text-ink">
-                      {deadline.title}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
-                      {deadline.sourceUrl && (
-                        <a
-                          href={deadline.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded bg-mint px-2 py-1 font-medium text-teal hover:underline"
-                        >
-                          <ExternalIcon className="h-3.5 w-3.5" />
-                          Official source
-                        </a>
-                      )}
-                      {deadline.lastChecked && (
-                        <span>Checked {formatDate(deadline.lastChecked)}</span>
-                      )}
-                      {deadline.tags.includes("confirm-with-cpa") && (
-                        <span className="font-medium text-ink">
-                          Confirm with your CPA
-                        </span>
-                      )}
-                      {deadline.notes
-                        .filter((n) => n.includes("payroll provider"))
-                        .map((note) => (
-                          <span key={note} className="font-medium text-ink">
-                            {note}
-                          </span>
-                        ))}
-                    </div>
-                  </div>
-                  <DuePill>Due {formatDate(deadline.dueDate)}</DuePill>
-                </li>
+                <DeadlineItem key={deadline.id} deadline={deadline} />
               ))}
             </ul>
           )}
@@ -232,6 +211,43 @@ export function HomeDashboard({
 
       <ReceiptReviewPanel open={showReceiptPanel} onClose={closeReceiptPanel} />
     </div>
+  );
+}
+
+function DeadlineItem({ deadline }: { deadline: HomeDeadline }) {
+  return (
+    <li className="flex flex-col gap-2 border-b border-line py-4 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <p className="text-[15px] font-semibold text-ink">{deadline.title}</p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+          {deadline.sourceUrl && (
+            <a
+              href={deadline.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded bg-mint px-2 py-1 font-medium text-teal hover:underline"
+            >
+              <ExternalIcon className="h-3.5 w-3.5" />
+              Official source
+            </a>
+          )}
+          {deadline.lastChecked && (
+            <span>Checked {formatDate(deadline.lastChecked)}</span>
+          )}
+          {deadline.tags.includes("confirm-with-cpa") && (
+            <span className="font-medium text-ink">Confirm with your CPA</span>
+          )}
+          {deadline.notes
+            .filter((n) => n.includes("payroll provider"))
+            .map((note) => (
+              <span key={note} className="font-medium text-ink">
+                {note}
+              </span>
+            ))}
+        </div>
+      </div>
+      <DuePill>Due {formatDate(deadline.dueDate)}</DuePill>
+    </li>
   );
 }
 
