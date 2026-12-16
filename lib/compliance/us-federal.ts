@@ -364,6 +364,8 @@ export const usFederalPack: RulesPack = {
   name: "US federal",
   adjust: adjustFederalDate,
   isHoliday: isFederalHoliday,
+  businessDaySourceUrl: "https://www.irs.gov/publications/p509",
+  businessDayLastChecked: LAST_CHECKED,
   rules: [...FEDERAL_RULES],
 };
 

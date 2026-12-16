@@ -40,14 +40,14 @@ Model option: Nexus Auto (open + closed models)
 - Date and timezone: 2026-12-16, SAST.
 - Tool and verified Nexus connection: Claude Code through `nexus claude` (as on Day 1).
 - Work completed:
-  - Pure `lib/compliance/` module: `us-federal` and `us-tx` rules packs, each with its own holiday calendar and business-day rule (federal: IRC §7503 plus D.C. Emancipation Day; Texas: state holidays incl. San Jacinto Day, no Columbus Day).
+  - Pure `lib/compliance/` module: `us-federal` and `us-tx` rules packs, each with its own holiday calendar and business-day rule (federal: IRC §7503 plus D.C. Emancipation Day; Texas: the federal legal holiday list without D.C. Emancipation Day, per the Comptroller due-dates page). Texas sales tax follows the operating state only.
   - Every rule carries `key`, `title`, `appliesWhen`, `dueDates(year)`, `sourceUrl`, `lastChecked`, `explanation`, `coverage`.
   - Payroll items marked `coverage: "partial"` with the four gaps listed explicitly and the payroll-provider label; BOI note exposed as a notice, not an obligation.
   - Follows `docs/RULE_NOTES.md` first: Texas taxable-entity status (ordinary sole prop and natural-persons general partnership get no franchise/PIR/OIR; single-member LLC under Schedule C is taxable), first annual report timing from the "date first subject" field with an unknown-date confirmation task, no inferred deposit schedule.
   - Owner-entered dates for states without a pack are returned unchanged, even on weekends.
-  - 49 Vitest cases in `lib/compliance/compliance.test.ts` covering every BRIEF 6.7 case and the RULE_NOTES cases.
+  - 52 Vitest cases in `lib/compliance/compliance.test.ts` covering every BRIEF 6.7 case and the RULE_NOTES cases.
 - Models shown in Nexus, or "not visible": not captured this session.
-- Checks run and results: `npm test` — 78/78 passed (49 compliance, 29 onboarding). `npm run lint` — clean. `npm run build` — succeeded.
+- Checks run and results: `npm test` — 81/81 passed (52 compliance, 29 onboarding). `npm run lint` — clean. `npm run build` — succeeded.
 - Remaining limitations: calendar UI not built yet; source URLs and holiday lists still need Charon's Wednesday spot-check against the IRS and Texas Comptroller pages.
 
 ## Build session record

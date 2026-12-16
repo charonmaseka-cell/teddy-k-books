@@ -27,6 +27,9 @@ import type {
 
 export const LAST_CHECKED = "2026-12-15";
 
+export const TEXAS_DUE_DATES_SOURCE =
+  "https://comptroller.texas.gov/taxes/file-pay/due-dates.php";
+
 const SOURCES = {
   franchise: "https://comptroller.texas.gov/taxes/franchise/",
   franchiseTaxableEntities:
@@ -34,6 +37,7 @@ const SOURCES = {
   franchiseReportsAndPayments:
     "https://comptroller.texas.gov/taxes/franchise/faq/reports-payments.php",
   salesTax: "https://comptroller.texas.gov/taxes/sales/",
+  dueDates: TEXAS_DUE_DATES_SOURCE,
 } as const;
 
 /** Texas questions apply when the business is formed in or operates in Texas. */
@@ -110,7 +114,7 @@ const franchiseReport: Rule = {
   sourceUrl: SOURCES.franchise,
   lastChecked: LAST_CHECKED,
   explanation:
-    "A Texas franchise-tax taxable entity with annualized total revenue above the no-tax-due threshold files a franchise tax report (EZ or Long Form) and a Public or Ownership Information Report. The annual report is due May 15, moved to the next business day if that falls on a weekend or Texas holiday. A newly taxable entity's first report is due May 15 of the year after it first became subject to the tax.",
+    "A Texas franchise-tax taxable entity with annualized total revenue above the no-tax-due threshold files a franchise tax report (EZ or Long Form) and a Public or Ownership Information Report. The annual report is due May 15, moved to the next business day if that falls on a weekend or federal legal holiday. A newly taxable entity's first report is due May 15 of the year after it first became subject to the tax.",
   appliesWhen: (profile) =>
     isTexasRelevant(profile) &&
     isTexasFranchiseTaxableEntity(profile) &&
@@ -133,7 +137,7 @@ const publicInformationReport: Rule = {
   sourceUrl: SOURCES.franchise,
   lastChecked: LAST_CHECKED,
   explanation:
-    "A corporation, LLC or limited partnership at or below the Texas no-tax-due threshold does not owe franchise tax but still files the Public Information Report with the Comptroller. It is due May 15, moved to the next business day if that falls on a weekend or Texas holiday. A newly taxable entity's first report is due May 15 of the year after it first became subject to the tax.",
+    "A corporation, LLC or limited partnership at or below the Texas no-tax-due threshold does not owe franchise tax but still files the Public Information Report with the Comptroller. It is due May 15, moved to the next business day if that falls on a weekend or federal legal holiday. A newly taxable entity's first report is due May 15 of the year after it first became subject to the tax.",
   appliesWhen: (profile) =>
     isTexasRelevant(profile) &&
     isTexasFranchiseTaxableEntity(profile) &&
@@ -154,7 +158,7 @@ const ownershipInformationReport: Rule = {
   sourceUrl: SOURCES.franchise,
   lastChecked: LAST_CHECKED,
   explanation:
-    "A Texas franchise-tax taxable entity that is not a corporation, LLC or limited partnership (for example, a general partnership not owned entirely by natural persons) files an Ownership Information Report instead of a PIR. It is due May 15, moved to the next business day if that falls on a weekend or Texas holiday. A newly taxable entity's first report is due May 15 of the year after it first became subject to the tax.",
+    "A Texas franchise-tax taxable entity that is not a corporation, LLC or limited partnership (for example, a general partnership not owned entirely by natural persons) files an Ownership Information Report instead of a PIR. It is due May 15, moved to the next business day if that falls on a weekend or federal legal holiday. A newly taxable entity's first report is due May 15 of the year after it first became subject to the tax.",
   appliesWhen: (profile) =>
     isTexasRelevant(profile) &&
     isTexasFranchiseTaxableEntity(profile) &&
@@ -224,8 +228,10 @@ const salesTaxReturn: Rule = {
   sourceUrl: SOURCES.salesTax,
   lastChecked: LAST_CHECKED,
   explanation:
-    "A business that collects Texas sales tax files a return for each filing period. The return is due on the 20th of the month after the period ends, moved to the next business day if that falls on a weekend or Texas holiday. Your filing frequency (monthly, quarterly or annual) comes from your profile.",
-  appliesWhen: (profile) => profile.collects_sales_tax === true,
+    "A business that collects Texas sales tax files a return for each filing period. The return is due on the 20th of the month after the period ends, moved to the next business day if that falls on a weekend or federal legal holiday. Your filing frequency (monthly, quarterly or annual) comes from your profile.",
+  // Sales tax follows where the business OPERATES (not where it was formed).
+  appliesWhen: (profile) =>
+    profile.operating_state === "TX" && profile.collects_sales_tax === true,
   dueDates(year, profile) {
     const frequency = profile?.sales_tax_frequency;
     if (!frequency) return [];
@@ -282,5 +288,7 @@ export const usTexasPack: RulesPack = {
   name: "Texas",
   adjust: adjustTexasDate,
   isHoliday: isTexasHoliday,
+  businessDaySourceUrl: SOURCES.dueDates,
+  businessDayLastChecked: LAST_CHECKED,
   rules: [...TEXAS_RULES],
 };

@@ -96,6 +96,9 @@ export interface RulesPack {
   /** This pack's own business-day rule. Never use another pack's. */
   adjust(dateIso: string): string;
   isHoliday(dateIso: string): boolean;
+  /** Official source for this pack's business-day rule / holiday calendar. */
+  businessDaySourceUrl?: string;
+  businessDayLastChecked?: string;
   rules: Rule[];
 }
 

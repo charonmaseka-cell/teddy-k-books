@@ -6,11 +6,14 @@
  *
  * Federal: IRC §7503 — a due date on a Saturday, Sunday or legal holiday moves
  * to the next business day. Legal holidays are the federal holidays plus
- * D.C. Emancipation Day (April 16).
+ * D.C. Emancipation Day (April 16; an IRS/D.C. rule, not a Texas one).
  *
- * Texas: a due date on a Saturday, Sunday or Texas state holiday moves to the
- * next business day, using Texas's own holiday list (which includes San
- * Jacinto Day and does not include Columbus Day).
+ * Texas: the Comptroller's due-dates page
+ * (https://comptroller.texas.gov/taxes/file-pay/due-dates.php) says a
+ * reporting due date on a Saturday, Sunday or federal legal holiday moves to
+ * the next business day. So the Texas calendar is the federal holiday list
+ * WITHOUT D.C. Emancipation Day. It does not use the Texas Government Code
+ * §662.003 state-office holiday list (San Jacinto Day, etc.).
  */
 
 import { addDays, toIsoDate, utcDate, weekday } from "./dates";
@@ -54,9 +57,9 @@ function fixed(year: number, month: number, day: number): string {
 // US federal holidays (+ D.C. Emancipation Day)
 // ---------------------------------------------------------------------------
 
-/** Holiday dates (observed) that fall in the given calendar year. */
-function federalHolidaysForYear(year: number): string[] {
-  return [
+/** Federal legal holidays observed in a calendar year, optionally with D.C. Emancipation Day. */
+function federalHolidaysForYear(year: number, includeEmancipationDay: boolean): string[] {
+  const dates = [
     fixed(year, 1, 1), // New Year's Day (may be observed Dec 31 of year-1)
     nthWeekday(year, 1, 1, 3), // Martin Luther King Jr. Day — 3rd Mon Jan
     nthWeekday(year, 2, 1, 3), // Washington's Birthday — 3rd Mon Feb
@@ -68,72 +71,47 @@ function federalHolidaysForYear(year: number): string[] {
     fixed(year, 11, 11), // Veterans Day
     nthWeekday(year, 11, 4, 4), // Thanksgiving — 4th Thu Nov
     fixed(year, 12, 25), // Christmas Day
-    fixed(year, 4, 16), // D.C. Emancipation Day (Sat → Apr 15, Sun → Apr 17)
     // New Year's Day of next year when it is observed on Dec 31 of this year.
     fixed(year + 1, 1, 1),
   ];
-}
-
-const federalCache = new Map<number, Set<string>>();
-
-function federalSet(year: number): Set<string> {
-  let set = federalCache.get(year);
-  if (!set) {
-    set = new Set(federalHolidaysForYear(year));
-    federalCache.set(year, set);
+  if (includeEmancipationDay) {
+    dates.push(fixed(year, 4, 16)); // D.C. Emancipation Day (Sat → Apr 15, Sun → Apr 17)
   }
-  return set;
+  return dates;
 }
 
-export function isFederalHoliday(iso: string): boolean {
-  const year = Number(iso.slice(0, 4));
-  // Check the neighbouring years too, so Dec 31 / Jan 1 observations are caught.
-  return (
-    federalSet(year - 1).has(iso) ||
-    federalSet(year).has(iso) ||
-    federalSet(year + 1).has(iso)
-  );
+function makeSetCache(includeEmancipationDay: boolean) {
+  const cache = new Map<number, Set<string>>();
+  const setFor = (year: number): Set<string> => {
+    let set = cache.get(year);
+    if (!set) {
+      set = new Set(federalHolidaysForYear(year, includeEmancipationDay));
+      cache.set(year, set);
+    }
+    return set;
+  };
+  return (iso: string): boolean => {
+    const year = Number(iso.slice(0, 4));
+    // Check the neighbouring years too, so Dec 31 / Jan 1 observations are caught.
+    return setFor(year - 1).has(iso) || setFor(year).has(iso) || setFor(year + 1).has(iso);
+  };
 }
 
 // ---------------------------------------------------------------------------
-// Texas state holidays
+// US federal legal holidays (+ D.C. Emancipation Day for federal dates)
 // ---------------------------------------------------------------------------
 
-/** Texas Government Code §662.003 state holidays (observed dates). */
-function texasHolidaysForYear(year: number): string[] {
-  return [
-    fixed(year, 1, 1), // New Year's Day
-    nthWeekday(year, 1, 1, 3), // Martin Luther King Jr. Day — 3rd Mon Jan
-    nthWeekday(year, 2, 1, 3), // Presidents' Day — 3rd Mon Feb
-    fixed(year, 4, 21), // San Jacinto Day
-    lastWeekday(year, 5, 1), // Memorial Day — last Mon May
-    fixed(year, 6, 19), // Juneteenth (Emancipation Day in Texas)
-    fixed(year, 7, 4), // Independence Day
-    nthWeekday(year, 9, 1, 1), // Labor Day — 1st Mon Sep
-    fixed(year, 11, 11), // Veterans Day
-    nthWeekday(year, 11, 4, 4), // Thanksgiving — 4th Thu Nov
-    fixed(year, 12, 25), // Christmas Day
-    fixed(year + 1, 1, 1), // New Year's Day observed on Dec 31
-  ];
-}
+/** Federal holidays plus D.C. Emancipation Day — used for US federal due dates. */
+export const isFederalHoliday = makeSetCache(true);
 
-const texasCache = new Map<number, Set<string>>();
+// ---------------------------------------------------------------------------
+// Texas — the federal legal holiday list WITHOUT D.C. Emancipation Day
+// (Comptroller due-dates page: Saturday, Sunday or federal legal holiday
+// moves to the next business day).
+// ---------------------------------------------------------------------------
 
-function texasSet(year: number): Set<string> {
-  let set = texasCache.get(year);
-  if (!set) {
-    set = new Set(texasHolidaysForYear(year));
-    texasCache.set(year, set);
-  }
-  return set;
-}
-
-export function isTexasHoliday(iso: string): boolean {
-  const year = Number(iso.slice(0, 4));
-  return (
-    texasSet(year - 1).has(iso) || texasSet(year).has(iso) || texasSet(year + 1).has(iso)
-  );
-}
+/** Federal legal holidays without D.C. Emancipation Day — used for Texas due dates. */
+export const isTexasHoliday = makeSetCache(false);
 
 // ---------------------------------------------------------------------------
 // Business-day rule (shared shape, separate calendars)

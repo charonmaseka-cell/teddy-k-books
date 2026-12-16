@@ -436,6 +436,44 @@ describe("Texas sales tax", () => {
     const all = ids(generateObligations({ ...mapleAndMain, collects_sales_tax: false }, TODAY));
     expect(all.some((id) => id.startsWith("tx-sales-tax:"))).toBe(false);
   });
+
+  it("a Florida LLC that collects sales tax gets no Texas items at all", () => {
+    const floridaLlc: ComplianceProfile = {
+      ...mapleAndMain,
+      formation_state: "FL",
+      operating_state: "FL",
+      collects_sales_tax: true,
+      sales_tax_frequency: "monthly",
+    };
+    const all = ids(generateObligations(floridaLlc, TODAY));
+    expect(all.some((id) => id.startsWith("tx-"))).toBe(false);
+    expect(all.length).toBeGreaterThan(0); // federal items still generated
+  });
+
+  it("a business formed in Texas but operating in Florida gets a PIR but no Texas sales tax return", () => {
+    const txFormedFlOperating: ComplianceProfile = {
+      ...mapleAndMain,
+      formation_state: "TX",
+      operating_state: "FL",
+      collects_sales_tax: true,
+      sales_tax_frequency: "monthly",
+    };
+    const obligations = generateObligations(txFormedFlOperating, TODAY);
+    const all = ids(obligations);
+    expect(all).toContain("tx-pir:2027");
+    expect(all.some((id) => id.startsWith("tx-sales-tax:"))).toBe(false);
+    expect(all.some((id) => id.startsWith("tx-oir:") || id.startsWith("tx-franchise-report:"))).toBe(false);
+  });
+
+  it("a business operating in Texas but formed elsewhere gets Texas sales tax dates", () => {
+    const all = ids(
+      generateObligations(
+        { ...mapleAndMain, formation_state: "DE", operating_state: "TX" },
+        TODAY,
+      ),
+    );
+    expect(all.some((id) => id.startsWith("tx-sales-tax:"))).toBe(true);
+  });
 });
 
 describe("holiday calendars and business-day rules are separate per pack", () => {
@@ -462,23 +500,27 @@ describe("holiday calendars and business-day rules are separate per pack", () =>
     expect(isFederalHoliday("2027-04-21")).toBe(false); // San Jacinto Day is not federal
   });
 
-  it("Texas: own holiday list — San Jacinto Day yes, Columbus Day no", () => {
-    expect(isTexasHoliday("2027-04-21")).toBe(true); // San Jacinto Day
-    expect(isTexasHoliday("2027-10-11")).toBe(false); // Columbus Day is not a Texas state holiday
-    expect(isTexasHoliday("2027-04-16")).toBe(false); // D.C. Emancipation Day is not Texas
+  it("Texas: federal legal holiday list WITHOUT D.C. Emancipation Day (Comptroller due-dates rule)", () => {
+    expect(isTexasHoliday("2027-10-11")).toBe(true); // Columbus Day is a federal legal holiday
     expect(isTexasHoliday("2027-05-31")).toBe(true); // Memorial Day
+    expect(isTexasHoliday("2027-06-18")).toBe(true); // Juneteenth 2027 is Saturday → observed Friday
+    expect(isTexasHoliday("2027-04-21")).toBe(false); // San Jacinto Day is a state-office holiday, not a federal legal holiday
+    expect(isTexasHoliday("2027-04-16")).toBe(false); // D.C. Emancipation Day is IRS-only
+    expect(usTexasPack.businessDaySourceUrl).toBe(
+      "https://comptroller.texas.gov/taxes/file-pay/due-dates.php",
+    );
   });
 
   it("each pack applies only its own calendar", () => {
-    // 2027-04-21 (Wed): San Jacinto Day moves Texas dates, not federal dates.
-    expect(usTexasPack.adjust("2027-04-21")).toBe("2027-04-22");
-    expect(usFederalPack.adjust("2027-04-21")).toBe("2027-04-21");
-    // 2027-10-11 (Mon): Columbus Day moves federal dates, not Texas dates.
-    expect(usFederalPack.adjust("2027-10-11")).toBe("2027-10-12");
-    expect(usTexasPack.adjust("2027-10-11")).toBe("2027-10-11");
     // 2027-04-16 (Fri): D.C. Emancipation Day moves federal dates, not Texas dates.
     expect(usFederalPack.adjust("2027-04-16")).toBe("2027-04-19");
     expect(usTexasPack.adjust("2027-04-16")).toBe("2027-04-16");
+    // Federal legal holidays move both packs.
+    expect(usFederalPack.adjust("2027-10-11")).toBe("2027-10-12");
+    expect(usTexasPack.adjust("2027-10-11")).toBe("2027-10-12");
+    // San Jacinto Day moves neither.
+    expect(usFederalPack.adjust("2027-04-21")).toBe("2027-04-21");
+    expect(usTexasPack.adjust("2027-04-21")).toBe("2027-04-21");
   });
 
   it("a weekend date moves to Monday unless Monday is a holiday", () => {
