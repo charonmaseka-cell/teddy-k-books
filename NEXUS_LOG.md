@@ -50,6 +50,19 @@ Model option: Nexus Auto (open + closed models)
 - Checks run and results: `npm test` — 81/81 passed (52 compliance, 29 onboarding). `npm run lint` — clean. `npm run build` — succeeded.
 - Remaining limitations: calendar UI not built yet; source URLs and holiday lists still need Charon's Wednesday spot-check against the IRS and Texas Comptroller pages.
 
+## 2026-12-16 (later) — Design system, Home and calendar UI
+
+- Date and timezone: 2026-12-16, SAST.
+- Tool and verified Nexus connection: Claude Code through `nexus claude`.
+- Work completed:
+  - Applied the mockup design: teal/cream/mint/amber tokens, SVG logo (teal-on-light and white-on-teal), teal sidebar shell, serif display headings, Home page (cash panel, invoices table, Coming up from the compliance engine, receipt review slide-over), placeholder Invoices/Expenses/Settings pages.
+  - Calendar page: obligations by month with source links, checked dates, explanations, done ticks, date overrides, payroll partial-coverage banner, BOI note, unresolved tasks, and owner-entered deadlines for other states (migration `0004_custom_obligations.sql`).
+  - Compliance fixes: Texas sales tax follows the operating state only; Texas business-day rule uses federal legal holidays without D.C. Emancipation Day.
+  - Shell made static with Suspense skeletons around the session-dependent sidebar slots; receipt panel became a slide-over; source URLs only rendered/saved as links when http(s); onboarding moved onto the design tokens.
+- Models shown in Nexus, or "not visible": Nexus Auto routed the calendar step to **Kimi K3.1 Pro Ultra-fast** (~$2.04); routine steps stayed on **DeepSeek V4.1 Flash** (98% cache).
+- Checks run and results: `npm test` — 88/88 passed. `npm run lint` — clean. `npm run build` — succeeded, all signed-in routes partially prerendered with Suspense.
+- Remaining limitations: invoices, receipt capture, cash overview wiring and Vercel deployment still to come.
+
 ## Build session record
 
 Add an entry after each actual Nexus session:
