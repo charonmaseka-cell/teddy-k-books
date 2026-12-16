@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { formatDate, formatMoney } from "@/lib/format";
 import { ArrowRightIcon, CameraIcon, ExternalIcon, PlusIcon } from "./icons";
 import { DuePill, InvoiceStatusPill } from "./pill";
@@ -41,7 +41,13 @@ export function HomeDashboard({
   invoices: HomeInvoice[];
   deadlines: HomeDeadline[];
 }) {
-  const [showReceiptPanel, setShowReceiptPanel] = useState(true);
+  const [showReceiptPanel, setShowReceiptPanel] = useState(false);
+  const captureButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeReceiptPanel = useCallback(() => {
+    setShowReceiptPanel(false);
+    captureButtonRef.current?.focus();
+  }, []);
 
   const cashSurplus = cashIn - cashOut;
   const setAside = (cashSurplus * setAsideRate) / 100;
@@ -60,8 +66,10 @@ export function HomeDashboard({
           </div>
           <div className="flex flex-wrap gap-3">
             <button
+              ref={captureButtonRef}
               type="button"
-              onClick={() => setShowReceiptPanel((v) => !v)}
+              onClick={() => setShowReceiptPanel(true)}
+              aria-haspopup="dialog"
               aria-expanded={showReceiptPanel}
               className="inline-flex items-center gap-2 rounded-lg bg-teal px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-dark"
             >
@@ -222,9 +230,7 @@ export function HomeDashboard({
         </section>
       </div>
 
-      {showReceiptPanel && (
-        <ReceiptReviewPanel onClose={() => setShowReceiptPanel(false)} />
-      )}
+      <ReceiptReviewPanel open={showReceiptPanel} onClose={closeReceiptPanel} />
     </div>
   );
 }
