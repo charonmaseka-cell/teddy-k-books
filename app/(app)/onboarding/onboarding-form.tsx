@@ -90,12 +90,12 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-t border-zinc-200 pt-6">
-      <h2 className="text-base font-semibold">
-        <span className="mr-2 text-zinc-400">{number}.</span>
+    <section className="border-t border-line pt-6">
+      <h2 className="font-display text-xl font-semibold text-teal">
+        <span className="mr-2 text-ink-muted">{number}.</span>
         {title}
       </h2>
-      {hint && <p className="mt-1 text-sm text-zinc-600">{hint}</p>}
+      {hint && <p className="mt-1 text-sm text-ink-muted">{hint}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -128,7 +128,7 @@ function RadioRow({
               value={option.value}
               checked={value === option.value}
               onChange={() => onChange(option.value)}
-              className="mt-0.5"
+              className="mt-0.5 accent-teal"
             />
             <span>{option.label}</span>
           </label>
@@ -221,7 +221,7 @@ export function OnboardingForm() {
     structure !== null && showsTexasFranchiseQuestions(structure, gpOwnedAnswer);
 
   const inputClass =
-    "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10";
+    "w-full rounded-md border border-line bg-white px-3 py-2 text-base outline-none focus:border-teal focus:ring-2 focus:ring-teal/20";
 
   return (
     // React resets the DOM form after a form action finishes. Remounting the
@@ -309,7 +309,7 @@ export function OnboardingForm() {
         <FieldError message={errors.legal_structure} />
 
         {structure && showsPartnershipOwnershipQuestion(structure) && (
-          <div className="mt-4 ml-1 border-l-2 border-zinc-200 pl-4">
+          <div className="mt-4 ml-1 border-l-2 border-line pl-4">
             <RadioRow
               name="gp_owned_by_natural_persons"
               legend="Is the general partnership owned entirely by natural persons?"
@@ -318,7 +318,7 @@ export function OnboardingForm() {
               options={YES_NO}
               error={errors.gp_owned_by_natural_persons}
             />
-            <p className="mt-2 text-xs text-zinc-500">
+            <p className="mt-2 text-xs text-ink-muted">
               A general partnership owned entirely by natural persons is
               generally not a Texas franchise-tax taxable entity.
             </p>
@@ -332,7 +332,7 @@ export function OnboardingForm() {
         hint="How the business is taxed federally. This drives federal obligations and is separate from the legal structure."
       >
         {!structure ? (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-ink-muted">
             Choose a legal structure first to see the valid options.
           </p>
         ) : (
@@ -368,7 +368,7 @@ export function OnboardingForm() {
             error={errors.owner_estimated_tax}
           />
           {values.owner_estimated_tax === "not_sure" && (
-            <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="mt-2 rounded-md bg-amber-soft px-3 py-2 text-sm text-ink">
               We&apos;ll show estimated tax reminders tagged{" "}
               <strong>confirm with your CPA</strong>.
             </p>
@@ -391,7 +391,7 @@ export function OnboardingForm() {
           />
 
           {hasEmployees && (
-            <div className="ml-1 flex flex-col gap-5 border-l-2 border-zinc-200 pl-4">
+            <div className="ml-1 flex flex-col gap-5 border-l-2 border-line pl-4">
               <RadioRow
                 name="uses_payroll_provider"
                 legend="Do you use a payroll provider (Gusto, ADP, etc.)?"
@@ -449,7 +449,7 @@ export function OnboardingForm() {
             error={errors.collects_sales_tax}
           />
           {collectsSalesTax && (
-            <div className="ml-1 border-l-2 border-zinc-200 pl-4">
+            <div className="ml-1 border-l-2 border-line pl-4">
               <RadioRow
                 name="sales_tax_frequency"
                 legend="How often do you file sales tax?"
@@ -473,7 +473,7 @@ export function OnboardingForm() {
           hint="Texas only. We use these answers to decide whether you have a franchise tax report, PIR or OIR, and when your first report is due."
         >
           {txStatus === "not_taxable" ? (
-            <p className="rounded-md bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
+            <p className="rounded-md bg-mint px-3 py-2 text-sm text-teal">
               {structure === "sole_proprietorship"
                 ? "An ordinary sole proprietorship (not an LLC) is generally not a Texas franchise-tax taxable entity, so we won't add a franchise tax report, PIR or OIR. Any sales tax filing you told us about is still included."
                 : "A general partnership owned entirely by natural persons is generally not a Texas franchise-tax taxable entity, so we won't add a franchise tax report, PIR or OIR. Any sales tax filing you told us about is still included."}
@@ -497,7 +497,7 @@ export function OnboardingForm() {
                   When did the business first become subject to Texas franchise
                   tax?
                 </legend>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-ink-muted">
                   The first annual report is generally due May 15 of the
                   following year. If you&apos;re not sure, we&apos;ll add a task
                   to confirm the date with the Texas Comptroller.
@@ -508,9 +508,9 @@ export function OnboardingForm() {
                   value={values.tx_franchise_tax_start_date}
                   onChange={(e) => set("tx_franchise_tax_start_date", e.target.value)}
                   disabled={values.tx_franchise_tax_start_unknown === "yes"}
-                  className={`${inputClass} mt-2 disabled:bg-zinc-100 disabled:text-zinc-400`}
+                  className={`${inputClass} mt-2 disabled:bg-cream disabled:text-ink-muted`}
                 />
-                <label className="mt-2 flex items-center gap-2 text-sm">
+                <label className="mt-2 flex items-center gap-2 text-sm accent-teal">
                   <input
                     type="checkbox"
                     name="tx_franchise_tax_start_unknown"
@@ -533,11 +533,11 @@ export function OnboardingForm() {
         </p>
       )}
 
-      <div className="border-t border-zinc-200 pt-6">
+      <div className="border-t border-line pt-6">
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="w-full rounded-md bg-teal px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {pending ? "Saving…" : "Save business profile"}
         </button>
