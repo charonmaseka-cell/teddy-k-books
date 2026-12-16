@@ -2,10 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "@/app/auth/actions";
 import {
   CalendarIcon,
-  ChevronDownIcon,
   HomeIcon,
   InvoiceIcon,
   ReceiptIcon,
@@ -21,13 +19,18 @@ const NAV = [
   { href: "/settings", label: "Settings", Icon: SettingsIcon },
 ];
 
+/**
+ * Static shell chrome. Session-dependent pieces (business switcher, user
+ * menu) arrive as server-rendered slots already wrapped in <Suspense>, so
+ * this shell renders instantly.
+ */
 export function AppShell({
-  businessName,
-  userEmail,
+  businessSlot,
+  userSlot,
   children,
 }: {
-  businessName: string | null;
-  userEmail: string;
+  businessSlot: React.ReactNode;
+  userSlot: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -49,18 +52,7 @@ export function AppShell({
 
           <hr className="border-white/25" />
 
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded px-1 py-1.5 font-medium">
-              <span className="truncate">{businessName ?? "Your business"}</span>
-              <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="mt-2 rounded bg-teal-dark p-3 text-sm text-mint">
-              {businessName ?? "No business profile yet."}
-              <p className="mt-1 text-xs text-white/70">
-                One business per account for now.
-              </p>
-            </div>
-          </details>
+          {businessSlot}
 
           <nav aria-label="Main">
             <ul className="flex flex-col gap-1.5">
@@ -89,17 +81,7 @@ export function AppShell({
         </div>
 
         <div className="mt-2 border-t border-white/15 px-6 py-5 text-sm">
-          <p className="truncate text-white/70" title={userEmail}>
-            {userEmail}
-          </p>
-          <form action={signOut} className="mt-3">
-            <button
-              type="submit"
-              className="rounded-md border border-white/30 px-3 py-1.5 text-sm text-white hover:bg-teal-dark"
-            >
-              Sign out
-            </button>
-          </form>
+          {userSlot}
         </div>
       </aside>
 
