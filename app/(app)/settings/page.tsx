@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { InvoiceDetailsForm } from "@/components/invoice-details-form";
 import {
   LEGAL_STRUCTURE_LABELS,
   TAX_TREATMENT_LABELS,
@@ -75,8 +76,26 @@ async function SettingsContent() {
           </div>
         ))}
       </dl>
+      <section aria-labelledby="invoice-details-heading" className="mt-8 rounded-lg bg-mint p-5">
+        <h2
+          id="invoice-details-heading"
+          className="font-display text-xl font-semibold text-teal"
+        >
+          Invoice details
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          These appear on your invoice PDFs.
+        </p>
+        <InvoiceDetailsForm
+          address={business.address}
+          email={business.email}
+          paymentInstructions={business.payment_instructions}
+        />
+      </section>
+
       <p className="mt-4 text-sm text-ink-muted">
-        Editing the profile and the tax set-aside percentage are not built yet.
+        Editing the rest of the profile and the tax set-aside percentage are not
+        built yet.
       </p>
     </div>
   );

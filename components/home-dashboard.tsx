@@ -79,7 +79,7 @@ export function HomeDashboard({
               Capture receipt
             </button>
             <Link
-              href="/invoices"
+              href="/invoices/new"
               className="inline-flex items-center gap-2 rounded-lg border border-teal px-4 py-2.5 text-sm font-medium text-teal hover:bg-mint"
             >
               <PlusIcon className="h-5 w-5" />
