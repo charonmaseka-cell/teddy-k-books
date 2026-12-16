@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { safeHttpUrl } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -88,14 +89,16 @@ export async function addCustomObligation(formData: FormData) {
   const note = String(formData.get("note") ?? "").trim();
 
   if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return;
-  if (sourceUrl && !/^https?:\/\//.test(sourceUrl)) return;
+  // Only http:// or https:// links are accepted; anything else is rejected.
+  const safeSourceUrl = sourceUrl ? safeHttpUrl(sourceUrl) : null;
+  if (sourceUrl && !safeSourceUrl) return;
 
   const { error } = await supabase.from("custom_obligations").insert({
     business_id: business.id,
     title,
     state: state || null,
     due_date: dueDate,
-    source_url: sourceUrl || null,
+    source_url: safeSourceUrl,
     note: note || null,
   });
 

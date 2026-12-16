@@ -29,6 +29,27 @@ function formatDateParts(year: number, month: number, day: number): string {
   return `${mm}/${dd}/${String(year).padStart(4, "0")}`;
 }
 
+/**
+ * True only for absolute http:// or https:// URLs. Used before rendering any
+ * user-supplied source URL as a link, and before saving one.
+ */
+export function isHttpUrl(value: string | null | undefined): boolean {
+  return safeHttpUrl(value) !== null;
+}
+
+/** Returns the trimmed URL when it is http(s), otherwise null. */
+export function safeHttpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "https:" || url.protocol === "http:" ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Today's date on the server, as YYYY-MM-DD. */
 export function todayIso(): string {
   const now = new Date();

@@ -5,7 +5,7 @@ import { DuePill } from "@/components/pill";
 import { ExternalIcon } from "@/components/icons";
 import { BOI_NOTE, generateObligations } from "@/lib/compliance/engine";
 import type { Obligation } from "@/lib/compliance/types";
-import { formatDate, todayIso } from "@/lib/format";
+import { formatDate, safeHttpUrl, todayIso } from "@/lib/format";
 import { US_STATES } from "@/lib/onboarding/states";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -54,6 +54,8 @@ function StatusLabel({ obligation }: { obligation: Obligation }) {
 function ObligationRow({ obligation }: { obligation: Obligation }) {
   const isCustom = obligation.jurisdiction === "owner-entered";
   const done = obligation.status === "done";
+  // Only http(s) URLs become links; anything else is shown as plain text.
+  const sourceUrl = safeHttpUrl(obligation.sourceUrl);
 
   return (
     <li className="border-b border-line py-4 last:border-b-0">
@@ -101,9 +103,9 @@ function ObligationRow({ obligation }: { obligation: Obligation }) {
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-muted">
               <StatusLabel obligation={obligation} />
-              {obligation.sourceUrl && (
+              {sourceUrl ? (
                 <a
-                  href={obligation.sourceUrl}
+                  href={sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded bg-mint px-2 py-1 font-medium text-teal hover:underline"
@@ -111,6 +113,12 @@ function ObligationRow({ obligation }: { obligation: Obligation }) {
                   <ExternalIcon className="h-3.5 w-3.5" />
                   Official source
                 </a>
+              ) : (
+                obligation.sourceUrl && (
+                  <span className="break-all">
+                    Source: {obligation.sourceUrl}
+                  </span>
+                )
               )}
               {obligation.lastChecked && (
                 <span>Checked {formatDate(obligation.lastChecked)}</span>
