@@ -34,6 +34,7 @@ export function HomeDashboard({
   setAsideRate,
   invoices,
   deadlines,
+  overdue = [],
 }: {
   cashIn: number;
   cashOut: number;
