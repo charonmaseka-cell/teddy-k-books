@@ -2,11 +2,18 @@ import { createElement } from "react";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
-import { InvoicePdfDocument, type InvoicePdfData } from "@/lib/invoices/invoice-pdf";
-import { balanceDueCents, parseMoneyToCents } from "@/lib/invoices/money";
+import { InvoicePdfDocument } from "@/lib/invoices/invoice-pdf";
+import { buildInvoicePdfData } from "@/lib/invoices/pdf-data";
 import { createClient } from "@/lib/supabase/server";
 
-/** GET /invoices/:id/pdf — server-rendered invoice PDF download. */
+/**
+ * GET /invoices/:id/pdf — server-rendered invoice PDF download.
+ *
+ * Reads everything live on every request (no caching): the invoice, the
+ * business's invoice details, the customer linked to invoice.customer_id,
+ * the lines and the payments recorded so far. Each comes from its own table
+ * with explicit filters, so sender and bill-to details can never mix.
+ */
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -21,13 +28,12 @@ export async function GET(
 
   const { data: invoice } = await supabase
     .from("invoices")
-    .select(
-      "id, number, issue_date, due_date, total, subtotal, business_id, customers(name, email, address), invoice_lines(description, quantity, unit_price, amount, position), payments(amount)",
-    )
+    .select("id, number, issue_date, due_date, subtotal, total, customer_id, business_id")
     .eq("id", id)
     .maybeSingle();
   if (!invoice) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+  // Sender: the owner's own business (Settings → Invoice details).
   const { data: business } = await supabase
     .from("businesses")
     .select("name, address, email, payment_instructions")
@@ -36,47 +42,35 @@ export async function GET(
     .maybeSingle();
   if (!business) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const customer = Array.isArray(invoice.customers)
-    ? invoice.customers[0]
-    : invoice.customers;
+  // Bill-to: the customer this invoice points at, in the same business.
+  const [customerResult, linesResult, paymentsResult] = await Promise.all([
+    supabase
+      .from("customers")
+      .select("name, email, address")
+      .eq("id", invoice.customer_id)
+      .eq("business_id", invoice.business_id)
+      .maybeSingle(),
+    supabase
+      .from("invoice_lines")
+      .select("description, quantity, unit_price, amount, position")
+      .eq("invoice_id", invoice.id),
+    supabase
+      .from("payments")
+      .select("date, amount")
+      .eq("invoice_id", invoice.id),
+  ]);
 
-  const lines = [...(invoice.invoice_lines ?? [])].sort(
-    (a, b) => (a.position ?? 0) - (b.position ?? 0),
-  );
+  if (customerResult.error) console.error("[invoice pdf] customer", customerResult.error);
+  if (linesResult.error) console.error("[invoice pdf] lines", linesResult.error);
+  if (paymentsResult.error) console.error("[invoice pdf] payments", paymentsResult.error);
 
-  const totalCents = parseMoneyToCents(String(invoice.total ?? 0));
-  const paidCents = (invoice.payments ?? []).reduce(
-    (sum, p) => sum + parseMoneyToCents(String(p.amount)),
-    0,
-  );
-
-  const data: InvoicePdfData = {
-    business: {
-      name: business.name,
-      address: business.address,
-      email: business.email,
-      paymentInstructions: business.payment_instructions,
-    },
-    customer: {
-      name: customer?.name ?? "—",
-      email: customer?.email ?? null,
-      address: customer?.address ?? null,
-    },
-    invoice: {
-      number: invoice.number,
-      issueDate: invoice.issue_date,
-      dueDate: invoice.due_date,
-    },
-    lines: lines.map((line) => ({
-      description: line.description,
-      quantity: String(line.quantity),
-      unitPriceCents: parseMoneyToCents(String(line.unit_price)),
-      amountCents: parseMoneyToCents(String(line.amount)),
-    })),
-    subtotalCents: parseMoneyToCents(String(invoice.subtotal ?? invoice.total ?? 0)),
-    totalCents,
-    balanceDueCents: balanceDueCents(totalCents, paidCents),
-  };
+  const data = buildInvoicePdfData({
+    invoice,
+    business,
+    customer: customerResult.data ?? null,
+    lines: linesResult.data ?? [],
+    payments: paymentsResult.data ?? [],
+  });
 
   const document = createElement(InvoicePdfDocument, {
     data,

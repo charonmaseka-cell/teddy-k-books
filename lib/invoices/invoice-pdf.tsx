@@ -1,45 +1,30 @@
 /**
  * Server-side invoice PDF (BRIEF 4.3). Built with @react-pdf/renderer.
  * All money is integer cents; dates are MM/DD/YYYY.
+ * View-model type and builder live in ./pdf-data.
  */
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatDate, formatMoney } from "@/lib/format";
+import type { InvoicePdfData } from "./pdf-data";
 
-export interface InvoicePdfData {
-  business: {
-    name: string;
-    address: string | null;
-    email: string | null;
-    paymentInstructions: string | null;
-  };
-  customer: {
-    name: string;
-    email: string | null;
-    address: string | null;
-  };
-  invoice: {
-    number: string;
-    issueDate: string;
-    dueDate: string;
-  };
-  lines: {
-    description: string;
-    quantity: string;
-    unitPriceCents: number;
-    amountCents: number;
-  }[];
-  subtotalCents: number;
-  totalCents: number;
-  balanceDueCents: number;
-}
+export type { InvoicePdfData } from "./pdf-data";
 
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 11, color: "#1F2A2A", fontFamily: "Helvetica" },
-  header: { flexDirection: "row", justifyContent: "space-between", marginBottom: 24 },
+  header: { flexDirection: "row", justifyContent: "space-between", marginBottom: 20 },
+  fromBlock: { flex: 1, paddingRight: 16 },
   businessName: { fontSize: 18, fontFamily: "Helvetica-Bold", color: "#0D4042" },
   invoiceNumber: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#0D4042", textAlign: "right" },
   muted: { color: "#5A6666", fontSize: 10 },
-  sectionTitle: { fontSize: 10, fontFamily: "Helvetica-Bold", color: "#0D4042", marginBottom: 4, textTransform: "uppercase" },
+  sectionTitle: {
+    fontSize: 9,
+    fontFamily: "Helvetica-Bold",
+    color: "#0D4042",
+    marginBottom: 4,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+  },
+  billTo: { marginBottom: 4 },
   rule: { borderBottomWidth: 1, borderBottomColor: "#E3DDD1", marginVertical: 12 },
   tableHeader: {
     flexDirection: "row",
@@ -50,15 +35,30 @@ const styles = StyleSheet.create({
     color: "#0D4042",
     fontSize: 10,
   },
-  row: { flexDirection: "row", paddingVertical: 6, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: "#E3DDD1" },
+  row: {
+    flexDirection: "row",
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E3DDD1",
+  },
   description: { flex: 1 },
   qty: { width: 60, textAlign: "right" },
   price: { width: 90, textAlign: "right" },
   amount: { width: 90, textAlign: "right" },
-  totals: { marginTop: 12, alignSelf: "flex-end", width: 240 },
+  totals: { marginTop: 12, alignSelf: "flex-end", width: 260 },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
   totalBold: { fontFamily: "Helvetica-Bold", fontSize: 13, color: "#0D4042" },
-  paymentInstructions: { marginTop: 24, padding: 12, backgroundColor: "#DEEBE3" },
+  payments: { marginTop: 18 },
+  paymentRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 3,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E3DDD1",
+    width: 260,
+  },
+  paymentInstructions: { marginTop: 20, padding: 12, backgroundColor: "#DEEBE3" },
 });
 
 export function InvoicePdfDocument({ data }: { data: InvoicePdfData }) {
@@ -67,8 +67,10 @@ export function InvoicePdfDocument({ data }: { data: InvoicePdfData }) {
   return (
     <Document title={`Invoice ${invoice.number}`} author={business.name}>
       <Page size="LETTER" style={styles.page}>
+        {/* Sender — from Settings → Invoice details */}
         <View style={styles.header}>
-          <View>
+          <View style={styles.fromBlock}>
+            <Text style={styles.sectionTitle}>From</Text>
             <Text style={styles.businessName}>{business.name}</Text>
             {business.address ? (
               <Text style={styles.muted}>{business.address}</Text>
@@ -82,7 +84,10 @@ export function InvoicePdfDocument({ data }: { data: InvoicePdfData }) {
           </View>
         </View>
 
-        <View>
+        <View style={styles.rule} />
+
+        {/* Customer — only the customer's own details */}
+        <View style={styles.billTo}>
           <Text style={styles.sectionTitle}>Bill to</Text>
           <Text>{customer.name}</Text>
           {customer.address ? <Text style={styles.muted}>{customer.address}</Text> : null}
@@ -116,10 +121,26 @@ export function InvoicePdfDocument({ data }: { data: InvoicePdfData }) {
             <Text style={styles.totalBold}>{formatMoney(data.totalCents / 100)}</Text>
           </View>
           <View style={styles.totalRow}>
-            <Text>Balance due</Text>
-            <Text>{formatMoney(data.balanceDueCents / 100)}</Text>
+            <Text>Paid</Text>
+            <Text>{formatMoney(data.paidCents / 100)}</Text>
+          </View>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalBold}>Balance due</Text>
+            <Text style={styles.totalBold}>{formatMoney(data.balanceDueCents / 100)}</Text>
           </View>
         </View>
+
+        {data.payments.length > 0 ? (
+          <View style={styles.payments}>
+            <Text style={styles.sectionTitle}>Payments received</Text>
+            {data.payments.map((payment, index) => (
+              <View style={styles.paymentRow} key={index}>
+                <Text>{formatDate(payment.date)}</Text>
+                <Text>{formatMoney(payment.amountCents / 100)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         {business.paymentInstructions ? (
           <View style={styles.paymentInstructions}>
