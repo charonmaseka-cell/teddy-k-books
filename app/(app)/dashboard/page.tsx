@@ -41,11 +41,14 @@ async function DashboardContent() {
       .from("payments")
       .select("amount, invoices!inner(business_id)")
       .eq("invoices.business_id", business.id),
+    // Cash out: confirmed expenses that aren't linked to another expense
+    // (a "same expense, link them" duplicate shouldn't count twice).
     supabase
       .from("expenses")
       .select("amount")
       .eq("business_id", business.id)
-      .eq("confirmed", true),
+      .eq("confirmed", true)
+      .is("linked_expense_id", null),
     supabase
       .from("obligation_status")
       .select("obligation_key, period, status, override_date")

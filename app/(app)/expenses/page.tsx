@@ -1,35 +1,56 @@
-import { EXPENSE_CATEGORIES } from "@/lib/expenses/categories";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { ExpensesView, type ExpenseRow } from "@/components/expenses-view";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Expenses · Teddy K Books" };
 
-/** Placeholder state: receipt AI extraction, review and duplicate checks come next. */
+async function ExpensesContent() {
+  await connection();
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: business } = await supabase
+    .from("businesses")
+    .select("id")
+    .eq("owner_id", user.id)
+    .maybeSingle();
+  if (!business) redirect("/onboarding");
+
+  const { data: expenses } = await supabase
+    .from("expenses")
+    .select("id, date, vendor, category, amount, extracted_by_ai, source_file, linked_expense_id")
+    .eq("business_id", business.id)
+    .eq("confirmed", true)
+    .order("date", { ascending: false });
+
+  const rows: ExpenseRow[] = (expenses ?? []).map((row) => ({
+    id: row.id as string,
+    date: row.date as string,
+    vendor: row.vendor as string,
+    category: row.category as string,
+    amount: String(row.amount),
+    extractedByAi: Boolean(row.extracted_by_ai),
+    sourceFile: (row.source_file as string | null) ?? null,
+    linked: Boolean(row.linked_expense_id),
+  }));
+
+  return <ExpensesView expenses={rows} />;
+}
+
 export default function ExpensesPage() {
   return (
-    <div className="max-w-3xl">
-      <h1 className="font-display text-4xl font-semibold text-teal">Expenses</h1>
-      <p className="mt-1 text-[15px] text-ink-muted">
-        Upload a receipt photo, review what the model extracted, then confirm.
-      </p>
-      <div className="mt-6 rounded-lg bg-mint p-6">
-        <p className="text-sm text-teal">
-          Not built yet — receipt capture is the next step. Every field will be
-          editable before saving, and nothing is saved unconfirmed. Duplicate
-          receipts and look-alike expenses will trigger a warning.
-        </p>
-        <h2 className="mt-4 font-display text-lg font-semibold text-teal">
-          Categories
-        </h2>
-        <ul className="mt-2 flex flex-wrap gap-2">
-          {EXPENSE_CATEGORIES.map((category) => (
-            <li
-              key={category.value}
-              className="rounded bg-white/70 px-2.5 py-1 text-xs font-medium text-teal"
-            >
-              {category.label}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+    <Suspense
+      fallback={
+        <div className="rounded-lg bg-mint p-6 text-sm text-teal">Loading expenses…</div>
+      }
+    >
+      <ExpensesContent />
+    </Suspense>
   );
 }

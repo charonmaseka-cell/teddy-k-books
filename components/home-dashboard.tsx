@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { formatDate, formatMoney } from "@/lib/format";
 import { ArrowRightIcon, CameraIcon, ExternalIcon, PlusIcon } from "./icons";
 import { DuePill, InvoiceStatusPill } from "./pill";
-import { ReceiptReviewPanel } from "./receipt-review-panel";
+import { ReceiptCapturePanel } from "./receipt-capture-panel";
 
 export type HomeInvoice = {
   id: string;
@@ -210,7 +210,7 @@ export function HomeDashboard({
         </section>
       </div>
 
-      <ReceiptReviewPanel open={showReceiptPanel} onClose={closeReceiptPanel} />
+      {showReceiptPanel && <ReceiptCapturePanel onClose={closeReceiptPanel} />}
     </div>
   );
 }

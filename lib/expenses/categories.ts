@@ -13,3 +13,12 @@ export const EXPENSE_CATEGORIES = [
   { value: "utilities", label: "Utilities" },
   { value: "other", label: "Other" },
 ] as const;
+
+export type ExpenseCategoryValue = (typeof EXPENSE_CATEGORIES)[number]["value"];
+
+export const EXPENSE_CATEGORY_VALUES: readonly ExpenseCategoryValue[] =
+  EXPENSE_CATEGORIES.map((c) => c.value);
+
+export function categoryLabel(value: string): string {
+  return EXPENSE_CATEGORIES.find((c) => c.value === value)?.label ?? "Other";
+}
