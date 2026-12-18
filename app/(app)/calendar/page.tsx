@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DuePill } from "@/components/pill";
 import { ExternalIcon } from "@/components/icons";
 import { BOI_NOTE, generateObligations } from "@/lib/compliance/engine";
+import { isOverdue } from "@/lib/compliance/grouping";
 import type { Obligation } from "@/lib/compliance/types";
 import { formatDate, safeHttpUrl, todayIso } from "@/lib/format";
 import { US_STATES } from "@/lib/onboarding/states";
@@ -233,7 +234,8 @@ async function CalendarContent() {
     ]),
   );
 
-  const obligations = generateObligations(business, todayIso(), {
+  const today = todayIso();
+  const obligations = generateObligations(business, today, {
     lookbackDays: 30,
     statusRecords,
     ownerEntered: (customResult.data ?? []).map((row) => ({
@@ -245,10 +247,11 @@ async function CalendarContent() {
     })),
   });
 
-  // Overdue (last 30 days, not ticked off) gets its own section at the top.
-  const overdue = obligations.filter((o) => o.status === "overdue" && o.dueDate);
+  // Overdue = past due, not ticked off (last 30 days) — same rule as Home.
+  // Everything else dated (today onwards, plus done items) is grouped by month.
+  const overdue = obligations.filter((o) => isOverdue(o, today));
   const dated = obligations.filter(
-    (o) => !o.unresolved && o.dueDate && o.status !== "overdue",
+    (o) => !o.unresolved && o.dueDate && !isOverdue(o, today),
   );
   const unresolved = obligations.filter((o) => o.unresolved);
 

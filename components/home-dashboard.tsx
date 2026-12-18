@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
+import { cashSurplus as computeCashSurplus, setAsideMessage, suggestSetAside } from "@/lib/cash";
 import { formatDate, formatMoney } from "@/lib/format";
 import { ArrowRightIcon, CameraIcon, ExternalIcon, PlusIcon } from "./icons";
 import { DuePill, InvoiceStatusPill } from "./pill";
@@ -26,8 +27,6 @@ export type HomeDeadline = {
   notes: string[];
 };
 
-export const DEFAULT_SET_ASIDE_RATE = 25;
-
 export function HomeDashboard({
   cashIn,
   cashOut,
@@ -51,8 +50,9 @@ export function HomeDashboard({
     captureButtonRef.current?.focus();
   }, []);
 
-  const cashSurplus = cashIn - cashOut;
-  const setAside = (cashSurplus * setAsideRate) / 100;
+  const cashSurplus = computeCashSurplus(cashIn, cashOut);
+  const setAside = suggestSetAside(cashSurplus, setAsideRate);
+  const setAsideNote = setAsideMessage(cashSurplus);
 
   return (
     <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
@@ -98,6 +98,7 @@ export function HomeDashboard({
             Tax set-aside estimate · {setAsideRate}% ·{" "}
             <strong>{formatMoney(setAside)}</strong>
           </p>
+          {setAsideNote && <p className="mt-1 text-sm text-ink">{setAsideNote}</p>}
           <p className="mt-1 text-xs text-ink-muted">
             The tax set-aside is your own percentage of cash surplus — an
             estimate, not tax advice. Cash surplus is not profit.
@@ -175,34 +176,48 @@ export function HomeDashboard({
               <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
-          {overdue.length > 0 && (
-            <>
-              <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink">
-                Overdue
-              </h3>
-              <p className="mt-1 text-xs text-ink-muted">
-                From the last 30 days, not ticked off.
-              </p>
+          <div role="group" aria-labelledby="home-overdue-heading" className="mt-4">
+            <h3
+              id="home-overdue-heading"
+              className="text-sm font-semibold uppercase tracking-wide text-ink"
+            >
+              Overdue
+            </h3>
+            <p className="mt-1 text-xs text-ink-muted">
+              Past due, not ticked off, from the last 30 days.
+            </p>
+            {overdue.length === 0 ? (
+              <p className="px-1 py-4 text-sm text-ink-muted">Nothing overdue.</p>
+            ) : (
               <ul className="flex flex-col">
                 {overdue.map((deadline) => (
                   <DeadlineItem key={deadline.id} deadline={deadline} />
                 ))}
               </ul>
-            </>
-          )}
+            )}
+          </div>
 
-          {deadlines.length === 0 ? (
-            <p className="px-1 py-6 text-sm text-ink-muted">
-              No deadlines in the next 12 months for your profile yet. Check the
-              calendar for the full list.
-            </p>
-          ) : (
-            <ul className="flex flex-col">
-              {deadlines.map((deadline) => (
-                <DeadlineItem key={deadline.id} deadline={deadline} />
-              ))}
-            </ul>
-          )}
+          <div role="group" aria-labelledby="home-coming-up-heading" className="mt-6">
+            <h3
+              id="home-coming-up-heading"
+              className="text-sm font-semibold uppercase tracking-wide text-ink"
+            >
+              Coming up
+            </h3>
+            <p className="mt-1 text-xs text-ink-muted">Due today or later.</p>
+            {deadlines.length === 0 ? (
+              <p className="px-1 py-4 text-sm text-ink-muted">
+                No deadlines in the next 12 months for your profile yet. Check the
+                calendar for the full list.
+              </p>
+            ) : (
+              <ul className="flex flex-col">
+                {deadlines.map((deadline) => (
+                  <DeadlineItem key={deadline.id} deadline={deadline} />
+                ))}
+              </ul>
+            )}
+          </div>
           <p className="mt-3 text-xs text-ink-muted">
             Check with the IRS, the Texas Comptroller or your CPA. Teddy K Books
             reminds you of deadlines; it does not give tax advice.

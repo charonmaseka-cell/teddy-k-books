@@ -2,12 +2,13 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import {
-  DEFAULT_SET_ASIDE_RATE,
   HomeDashboard,
   type HomeDeadline,
   type HomeInvoice,
 } from "@/components/home-dashboard";
+import { DEFAULT_SET_ASIDE_RATE, sumCashOut } from "@/lib/cash";
 import { generateObligations } from "@/lib/compliance/engine";
+import { splitDeadlines } from "@/lib/compliance/grouping";
 import { todayIso } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,14 +42,13 @@ async function DashboardContent() {
       .from("payments")
       .select("amount, invoices!inner(business_id)")
       .eq("invoices.business_id", business.id),
-    // Cash out: confirmed expenses that aren't linked to another expense
-    // (a "same expense, link them" duplicate shouldn't count twice).
+    // Cash out: confirmed expenses; sumCashOut excludes rows linked to
+    // another expense (a "same expense, link them" duplicate counts once).
     supabase
       .from("expenses")
-      .select("amount")
+      .select("amount, linked_expense_id")
       .eq("business_id", business.id)
-      .eq("confirmed", true)
-      .is("linked_expense_id", null),
+      .eq("confirmed", true),
     supabase
       .from("obligation_status")
       .select("obligation_key, period, status, override_date")
@@ -71,12 +71,15 @@ async function DashboardContent() {
     (sum, row) => sum + Number(row.amount ?? 0),
     0,
   );
-  const cashOut = (expensesResult.data ?? []).reduce(
-    (sum, row) => sum + Number(row.amount ?? 0),
-    0,
+  const cashOut = sumCashOut(
+    (expensesResult.data ?? []).map((row) => ({
+      amount: row.amount as string | number,
+      linkedExpenseId: (row.linked_expense_id as string | null) ?? null,
+    })),
   );
 
-  const obligations = generateObligations(business, todayIso(), {
+  const today = todayIso();
+  const obligations = generateObligations(business, today, {
     lookbackDays: 30,
     statusRecords: Object.fromEntries(
       (statusResult.data ?? []).map((row) => [
@@ -96,20 +99,10 @@ async function DashboardContent() {
     notes: o.notes,
   });
 
-  const overdue: HomeDeadline[] = obligations
-    .filter((o) => o.status === "overdue" && o.dueDate)
-    .map(toDeadline);
-
-  const deadlines: HomeDeadline[] = obligations
-    .filter(
-      (o) =>
-        !o.unresolved &&
-        o.dueDate &&
-        o.status !== "done" &&
-        o.status !== "overdue",
-    )
-    .slice(0, 5)
-    .map(toDeadline);
+  // Overdue = past due, not done (last 30 days); Coming up = today onwards.
+  const { overdue: overdueItems, comingUp } = splitDeadlines(obligations, today);
+  const overdue: HomeDeadline[] = overdueItems.map(toDeadline);
+  const deadlines: HomeDeadline[] = comingUp.slice(0, 5).map(toDeadline);
 
   return (
     <HomeDashboard
