@@ -29,6 +29,8 @@ Teddy K Books is developed by Charon Maseka for the Fireworks Ultra-Fast Buildat
 - Use fictional fixtures. Never commit private business data or private verification evidence.
 - Product copy uses USD, MM/DD/YYYY and "Cash surplus". Tax set-aside values are estimates.
 - Report implemented behaviour, executed checks and remaining limitations accurately.
+- WhatsApp, email and pay-statement rules live in `CLAUDE.md` ("WhatsApp, email and document rules") and brief 4.6. In short: validate Twilio signatures against `TWILIO_WEBHOOK_URL`, dedupe inbound messages by Twilio SID, scope every draft/approval/send to the verified business, bind approvals to the PDF hash, and send each draft at most once with a provider idempotency key.
+- Twilio and Resend clients are server-only (`import "server-only"`). Never log message bodies, receipt text or credentials.
 
 ## Validation
 

@@ -23,7 +23,9 @@ Application implementation runs through Fireworks Nexus with Nexus Auto; Codex r
 - Next.js (App Router) + TypeScript + Tailwind, deployed on Vercel.
 - Supabase: Postgres, auth (email magic link), storage for receipts. Row-level security so each business sees only its own data.
 - Fireworks API (OpenAI-compatible) for receipt extraction with an open-weight **vision-capable** model. Keep the model ID in one config value (`FIREWORKS_VISION_MODEL`). The app's API key is `TKB_FIREWORKS_API_KEY` — never `FIREWORKS_API_KEY`, which the Nexus CLI exports into the shell and which would override `.env.local`.
-- PDF invoices: `@react-pdf/renderer` or similar, server-side.
+- PDF invoices and pay statements: `@react-pdf/renderer`, server-side.
+- WhatsApp: Twilio WhatsApp sandbox with the official `twilio` Node SDK. Webhook at `/api/webhooks/twilio/whatsapp`; request signatures are always validated against `TWILIO_WEBHOOK_URL` (never disabled for local testing — use an HTTPS tunnel such as ngrok).
+- Email: Resend (`resend` Node SDK) with a verified sender (`RESEND_FROM_EMAIL`) and server-only `RESEND_API_KEY`; delivery events arrive at `/api/webhooks/resend` signed with `RESEND_WEBHOOK_SECRET`.
 - Tests: Vitest.
 - Compliance engine lives in a pure `lib/compliance/` module: no database or UI code, fully unit tested.
 - Propose changes freely, but **ask Charon before changing the stack**.
@@ -37,6 +39,7 @@ Keep for submission:
 - Receipt photo → AI extraction → owner confirmation; nothing is saved unconfirmed (4.4).
 - Cash overview ("Cash surplus", tax set-aside estimate) and upcoming tasks (4.5).
 - Official source link, "last checked" date and a short written explanation for each deadline.
+- Approved additions (18 Dec 2026, brief 4.6): WhatsApp receipt capture (owner sends a photo, reviews a draft, replies `SAVE R-014` / `CANCEL R-014`); WhatsApp invoice email preparation with explicit approval (`SEND I-014` / `CANCEL I-014`) and Resend sending; simple pay-statement generator from employer-supplied figures with draft PDF and approved email. Pay statements never calculate withholding, run payroll, file returns or move wages, and never mark wages paid or add an expense.
 
 Deferred / out of MVP (do not build without asking):
 - Recurring invoices, advanced accounting, bank statement import (stretch only), South African pack (stretch only), email reminders (stretch only), AI-generated tax explanations.
@@ -69,6 +72,15 @@ Deferred / out of MVP (do not build without asking):
 - Ask legal structure and federal tax treatment separately (an LLC can be taxed as an S corp).
 - Payroll items are `coverage: "partial"` and the calendar must list the gaps (not just a disclaimer).
 - Where `docs/RULE_NOTES.md` corrects the brief (e.g. Texas taxable-entity applicability), implement the corrected rule.
+
+### WhatsApp, email and document rules (brief 4.6)
+
+- A linked WhatsApp number belongs to exactly one active business. Joining the Twilio sandbox is not authorisation: linking requires an expiring, single-use code created in Settings by the signed-in owner. Unknown senders get setup instructions and no business data.
+- Webhook signatures are validated against the exact external URL (`TWILIO_WEBHOOK_URL`); if it is not configured the webhook refuses requests. Twilio message SIDs are stored with a unique constraint so retries never duplicate records or actions.
+- WhatsApp text and receipt text are untrusted input. Application code (not the model) validates draft refs, ownership, amounts, categories and permitted actions.
+- Receipt drafts (`R-###`) expire and stay business-scoped; temporary media is deleted when a draft expires or is cancelled. Nothing is saved as an expense until `SAVE R-###`.
+- Email drafts (`I-###` for invoices, `P-###` for pay statements) record the PDF SHA-256, recipient, subject and body. `SEND` only works while the current PDF hash matches the approved draft; any change invalidates approval. One send per draft (unique idempotency key); uncertain provider responses are recorded as `uncertain` and never retried blindly. A provider-accepted email is `sent`, not `delivered`.
+- Pay statements: net pay = gross earnings − employee deductions in integer cents; the owner must confirm the deduction list is complete; inconsistent totals are rejected.
 
 ### Onboarding rules (brief 4.1)
 

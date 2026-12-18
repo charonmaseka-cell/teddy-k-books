@@ -9,7 +9,7 @@ Teddy K Books brings invoices, confirmed expenses and upcoming filing tasks into
 
 ## Project status
 
-Under active development during build week (15–20 December 2026). So far: Next.js + TypeScript + Tailwind scaffold, Supabase schema with row-level security, email magic-link sign-in, and business profile onboarding (legal structure and federal tax treatment asked separately). Supabase is provisioned; Vercel deployment, the deadline calendar, invoices, receipts and the cash overview are still to come. Day-by-day notes are in [NEXUS_LOG.md](NEXUS_LOG.md).
+Under active development during build week (15–20 December 2026). Built so far: business onboarding, the federal + Texas compliance calendar, customers, invoices with PDF download and payments, receipt capture with Fireworks extraction (web and WhatsApp), cash overview, expense editing, and private receipt storage. Approved additions in progress (18 Dec 2026): WhatsApp receipt capture, WhatsApp invoice email approval with Resend delivery, and a simple pay-statement generator. Vercel deployment is pending. Day-by-day notes are in [NEXUS_LOG.md](NEXUS_LOG.md).
 
 ## Planned release
 
@@ -19,6 +19,12 @@ Under active development during build week (15–20 December 2026). So far: Next
 - Receipt extraction using a Fireworks-hosted vision model, with editable fields and confirmation before an expense is saved.
 - File and transaction duplicate warnings.
 - Cash in, cash out, cash surplus, an owner-selected tax set-aside estimate and upcoming tasks.
+
+Added 18 December 2026 (brief 4.6):
+
+- **WhatsApp receipt capture** through the Twilio WhatsApp sandbox. An owner links a number in Settings with an expiring, single-use code, sends a receipt photo, reviews the extracted draft (`R-014`), corrects fields with `CORRECT R-014 <field> <value>` and confirms with `SAVE R-014` or `CANCEL R-014`.
+- **Invoice email approval**: "Email invoice INV-0001 to Riverbend Cafe." prepares the PDF, recipient, subject and body as draft `I-014`; `SEND I-014` sends it once through Resend; `CANCEL I-014` discards it. Sending history appears on the invoice page.
+- **Pay statements**: a simple generator for employer-supplied figures (draft PDF, explicit deduction-completeness confirmation, document-specific email approval). It does not calculate withholding, run payroll, file returns or move wages.
 
 Texas is the initial state pack. Other state dates are entered by the owner. Payroll reminders provide partial coverage with the missing obligations listed explicitly. Filing, payroll calculations, bank feeds and advanced accounting are outside the initial release.
 
@@ -35,7 +41,7 @@ Texas is the initial state pack. Other state dates are entered by the owner. Pay
 
 ## Planned stack
 
-Next.js App Router, TypeScript and Tailwind; Supabase Postgres, Auth and private receipt storage; Vercel hosting; Fireworks receipt extraction; server-side invoice PDFs; Vitest for automated checks. Package versions and the vision model will be selected and verified during implementation.
+Next.js App Router, TypeScript and Tailwind; Supabase Postgres, Auth and private receipt storage; Vercel hosting; Fireworks receipt extraction (`FIREWORKS_VISION_MODEL`, key `TKB_FIREWORKS_API_KEY`); server-side PDFs; Twilio WhatsApp sandbox (`twilio` Node SDK); Resend email (`resend` Node SDK); Vitest for automated checks.
 
 ## Development
 
@@ -55,7 +61,15 @@ npm test           # run the Vitest unit tests
 npm run build      # production build
 ```
 
-Database migrations are in `supabase/migrations/` and are applied in order from the Supabase SQL Editor (`0001_init.sql`, then `0002_constraints_and_invoice_details.sql`).
+Database migrations are in `supabase/migrations/` and are applied in order from the Supabase SQL Editor (`0001_init.sql` through `0008_pay_statements.sql`).
+
+### WhatsApp and email setup (brief 4.6)
+
+1. **Twilio WhatsApp sandbox**: in the Twilio Console open Messaging → Try it out → Send a WhatsApp message and join the sandbox from your phone. Copy the Account SID, Auth Token and sandbox number into `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (e.g. `whatsapp:+14155238886`).
+2. **Public webhook**: the webhook needs a public HTTPS URL. For local testing run an HTTPS tunnel, e.g. `ngrok http 3000`, and set the "When a message comes in" URL in the Twilio sandbox to `https://<your-tunnel>/api/webhooks/twilio/whatsapp` (HTTP POST). Put that exact URL in `TWILIO_WEBHOOK_URL` — signatures are validated against it, and the webhook refuses requests while it is unset.
+3. **Linking**: in Settings → WhatsApp, enter your phone number in international format (`+1…`), get the six-digit code, then message `LINK <code>` from that WhatsApp number to the sandbox number within 10 minutes. Joining the sandbox alone does not link an account.
+4. **Resend**: create an API key and verify a sending domain or address. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (e.g. `Teddy K Books <books@yourdomain>`). Add a Resend webhook for `email.delivered`, `email.bounced`, `email.failed` and `email.complained` pointing at `https://<your-app>/api/webhooks/resend` and put its signing secret (`whsec_…`) in `RESEND_WEBHOOK_SECRET`.
+5. Use fictional customers and a controlled test inbox for demos. Never put real keys in the repository.
 
 `.env.example` contains placeholders only. Local credentials belong in the ignored `.env.local` file. Production credentials will be configured in Vercel after provisioning. Server credentials and receipt extraction stay on the server.
 
