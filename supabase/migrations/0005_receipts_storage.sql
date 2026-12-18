@@ -10,7 +10,9 @@
 -- exposes a public URL: /expenses/:id/receipt checks the session and business
 -- ownership, then redirects to a short-lived signed URL.
 --
--- Grants are included (see CLAUDE.md): authenticated + service_role, never anon.
+-- Storage grants: Supabase manages the privileges on storage.objects itself
+-- (and the postgres role cannot alter them), so this migration adds no grant
+-- statements. The owner-only policies below are what restrict access.
 -- Safe to run more than once.
 
 -- ---------------------------------------------------------------------------
@@ -87,11 +89,5 @@ create policy "receipts_delete_own" on storage.objects
     )
   );
 
--- ---------------------------------------------------------------------------
--- 4. Grants for the roles the app uses (never anon).
---    The new expenses.receipt_path column is covered by the existing
---    table-level grants from 0003_grants.sql.
--- ---------------------------------------------------------------------------
-grant usage on schema storage to authenticated, service_role;
-grant select, insert, update, delete on storage.objects to authenticated;
-grant all on storage.objects to service_role;
+-- Note: the new expenses.receipt_path column is covered by the existing
+-- table-level grants on public.expenses from 0003_grants.sql.
