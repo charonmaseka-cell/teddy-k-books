@@ -22,7 +22,7 @@ Application implementation runs through Fireworks Nexus with Nexus Auto; Codex r
 
 - Next.js (App Router) + TypeScript + Tailwind, deployed on Vercel.
 - Supabase: Postgres, auth (email magic link), storage for receipts. Row-level security so each business sees only its own data.
-- Fireworks API (OpenAI-compatible) for receipt extraction with an open-weight **vision-capable** model. Keep the model ID in one config value (`FIREWORKS_VISION_MODEL`).
+- Fireworks API (OpenAI-compatible) for receipt extraction with an open-weight **vision-capable** model. Keep the model ID in one config value (`FIREWORKS_VISION_MODEL`). The app's API key is `TKB_FIREWORKS_API_KEY` — never `FIREWORKS_API_KEY`, which the Nexus CLI exports into the shell and which would override `.env.local`.
 - PDF invoices: `@react-pdf/renderer` or similar, server-side.
 - Tests: Vitest.
 - Compliance engine lives in a pure `lib/compliance/` module: no database or UI code, fully unit tested.

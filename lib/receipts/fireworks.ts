@@ -5,15 +5,19 @@ import { parseReceiptExtraction, type ReceiptExtraction } from "./parse";
 /**
  * Fireworks (OpenAI-compatible) receipt extraction with an open-weight vision
  * model. The model ID lives in one config value: FIREWORKS_VISION_MODEL.
+ *
+ * The API key is read from TKB_FIREWORKS_API_KEY (not FIREWORKS_API_KEY):
+ * the Nexus CLI exports FIREWORKS_API_KEY into every shell session, which
+ * would override the value in .env.local and bill the wrong key.
  */
 export const FIREWORKS_CHAT_URL = "https://api.fireworks.ai/inference/v1/chat/completions";
 
 export function getFireworksConfig(): { apiKey: string; model: string } {
-  const apiKey = process.env.FIREWORKS_API_KEY;
+  const apiKey = process.env.TKB_FIREWORKS_API_KEY;
   const model = process.env.FIREWORKS_VISION_MODEL;
   if (!apiKey || !model) {
     throw new Error(
-      "Receipt extraction is not configured: set FIREWORKS_API_KEY and FIREWORKS_VISION_MODEL in .env.local.",
+      "Receipt extraction is not configured: set TKB_FIREWORKS_API_KEY and FIREWORKS_VISION_MODEL in .env.local.",
     );
   }
   return { apiKey, model };
