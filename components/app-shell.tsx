@@ -15,6 +15,7 @@ const NAV = [
   { href: "/dashboard", label: "Home", Icon: HomeIcon },
   { href: "/invoices", label: "Invoices", Icon: InvoiceIcon },
   { href: "/expenses", label: "Expenses", Icon: ReceiptIcon },
+  { href: "/pay-statements", label: "Pay statements", Icon: InvoiceIcon },
   { href: "/calendar", label: "Calendar", Icon: CalendarIcon },
   { href: "/settings", label: "Settings", Icon: SettingsIcon },
 ];

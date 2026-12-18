@@ -30,6 +30,7 @@ import {
   handleEmailInvoiceCommand,
   handleSendInvoiceDraft,
 } from "./invoice-email";
+import { handlePreparePayStatement, handleSendPayStatementDraft } from "@/lib/payroll/email";
 
 export interface InboundMedia {
   url: string;
@@ -476,6 +477,9 @@ async function dispatchCommand(
       if (command.ref.startsWith("I-")) {
         return handleSendInvoiceDraft(admin, businessId, command.ref, nowIso);
       }
+      if (command.ref.startsWith("P-")) {
+        return handleSendPayStatementDraft(admin, businessId, command.ref, nowIso);
+      }
       return "That command isn't available yet.";
     case "email_invoice":
       return handleEmailInvoiceCommand(
@@ -486,7 +490,13 @@ async function dispatchCommand(
         nowIso,
       );
     case "prepare_pay":
-      return "That command isn't available yet.";
+      return handlePreparePayStatement(
+        admin,
+        businessId,
+        command.employeeName,
+        command.month,
+        nowIso,
+      );
     case "link":
       return "This number is already linked. Send HELP for commands.";
     case "unknown":
