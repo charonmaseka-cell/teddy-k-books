@@ -5,10 +5,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
-    // Receipt images are sent to server actions (extract + save): the app
-    // accepts up to 10 MB, so lift the 1 MB default request limit.
+    // Receipt images are sent to server actions (extract + save). The app
+    // resizes to <= 2.5 MB; this cap matches Vercel's 4.5 MB body limit and
+    // replaces Next's 1 MB default.
     serverActions: {
-      bodySizeLimit: "12mb",
+      bodySizeLimit: "4.5mb",
     },
   },
   turbopack: {

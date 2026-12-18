@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { formatDate, formatMoney } from "@/lib/format";
+import { payStatementsEnabled } from "@/lib/features";
 import { PAYROLL_DISCLAIMER } from "@/lib/payroll/statement";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -43,6 +44,7 @@ async function PayStatementContent({
   error: string | null;
 }) {
   await connection();
+  if (!payStatementsEnabled()) notFound();
 
   const supabase = await createClient();
   const {

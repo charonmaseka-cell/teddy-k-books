@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { randomInt } from "node:crypto";
+import { whatsappEnabled } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { normalizePhoneE164 } from "@/lib/whatsapp/commands";
 
@@ -13,6 +14,7 @@ export type LinkCodeResult =
   | { ok: false; error: string };
 
 async function getOwnedBusiness() {
+  if (!whatsappEnabled()) notFound();
   const supabase = await createClient();
   const {
     data: { user },

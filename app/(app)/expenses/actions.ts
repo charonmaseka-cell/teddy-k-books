@@ -11,9 +11,12 @@ import { centsToDecimalString, parseMoneyToCents } from "@/lib/invoices/money";
 import { findFileDuplicate, findSimilarExpenses } from "@/lib/receipts/duplicates";
 import { extractReceiptWithFireworks } from "@/lib/receipts/fireworks";
 import { hashBytes } from "@/lib/receipts/hash";
+import { MAX_RECEIPT_BYTES, formatMegabytes } from "@/lib/receipts/image-limits";
 import { createClient } from "@/lib/supabase/server";
 
-const MAX_BYTES = 10 * 1024 * 1024;
+// Vercel caps function request/response bodies at 4.5 MB; the web uploader
+// resizes photos in the browser to stay under MAX_RECEIPT_BYTES (2.5 MB).
+const MAX_BYTES = MAX_RECEIPT_BYTES;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -138,7 +141,10 @@ export async function extractReceipt(formData: FormData): Promise<ExtractReceipt
     return { ok: false, error: "Choose a receipt image to upload." };
   }
   if (file.size > MAX_BYTES) {
-    return { ok: false, error: "That file is larger than 10 MB. Try a smaller photo." };
+    return {
+      ok: false,
+      error: `That file is larger than ${formatMegabytes(MAX_BYTES)} MB. Try a smaller photo.`,
+    };
   }
   if (file.type === "application/pdf") {
     return {
@@ -278,7 +284,7 @@ export async function saveExpense(formData: FormData): Promise<SaveExpenseResult
   if (receiptFile instanceof File && receiptFile.size > 0) {
     const ext = IMAGE_EXTENSIONS[receiptFile.type];
     if (!ext || receiptFile.size > MAX_BYTES) {
-      receiptWarning = "The receipt image wasn't kept (unsupported type or larger than 10 MB).";
+      receiptWarning = `The receipt image wasn't kept (unsupported type or larger than ${formatMegabytes(MAX_BYTES)} MB).`;
     } else {
       const path = `${business.id}/${crypto.randomUUID()}.${ext}`;
       const bytes = new Uint8Array(await receiptFile.arrayBuffer());

@@ -1,5 +1,6 @@
 import { deliveryStatusForEvent } from "@/lib/email/approval";
 import { verifySvixSignature } from "@/lib/email/svix";
+import { payStatementsEnabled, whatsappEnabled } from "@/lib/features";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -8,6 +9,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * idempotent: the same event applied twice leaves the same status.
  */
 export async function POST(request: Request) {
+  if (!whatsappEnabled() && !payStatementsEnabled()) {
+    return new Response("Not found.", { status: 404 });
+  }
   const secret = process.env.RESEND_WEBHOOK_SECRET?.trim();
   if (!secret) return new Response("Webhook not configured.", { status: 503 });
 

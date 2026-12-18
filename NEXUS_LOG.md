@@ -95,6 +95,15 @@ Model option: Nexus Auto (open + closed models)
 - Mocked vs live: all of the above are unit/mocked checks. No live Twilio message, media download, Resend send or delivery webhook has been run — credentials are not configured in this session and network calls to those services were not made. The migrations have not been applied yet.
 - Remaining limitations: live Twilio sandbox and Resend verification still to do; receipt media stays at its `whatsapp-temp/` path (inside the business folder) after saving; PDF receipts are still not supported; Vercel deployment pending.
 
+## 2026-12-18 (deployment prep) — Vercel limits, hidden unfinished features
+
+- Tool and verified Nexus connection: Claude Code in a normal coding session; no Nexus model routing observed (unknown).
+- Work completed:
+  - Feature switches (`lib/features.ts`): `TKB_ENABLE_WHATSAPP` and `TKB_ENABLE_PAY_STATEMENTS`, both off by default. While off, Settings → WhatsApp, the Twilio and Resend webhooks (404), invoice email history and `/pay-statements` (not-found) are hidden. The invoice detail page no longer queries `email_drafts`/`outbound_emails` unless WhatsApp is enabled, so production works without migrations 0006–0008.
+  - Receipt upload for Vercel's 4.5 MB function body limit: the web panel resizes photos larger than 2.5 MB in the browser (max 1800 px, JPEG, quality steps) before upload; the server action rejects files over 2.5 MB and the server action body limit is 4.5 MB. The uploader copy now says "up to 10 MB original … resized in your browser to fit the 2.5 MB upload limit". The WhatsApp media path (server-side download, no function body limit) is unchanged at 10 MB.
+- Checks run and results: `npm test` — 217/217 passed (new `image-limits` tests). `npx tsc --noEmit` — clean. `npm run lint` — clean. `npm run build` — succeeded. Local production server (`next start`): `/` and `/login` 200; `/dashboard` and `/onboarding` 307 → `/login?next=…`; `/invoices/:id/pdf` and `/expenses/:id/receipt` 307 → `/login`; `/pay-statements/new` 404; Twilio and Resend webhook POSTs 404 while hidden; `/pay-statements` streams the not-found boundary. Probe of https://teddy-k-books.vercel.app: `/` 200, `/dashboard` 307 → `/login?next=%2Fdashboard`, `/login` 200 (this is the previously deployed build).
+- Not verified here: no Vercel CLI session or token in this environment, so the new build has not been deployed by this session; live receipt extraction and signed-in PDF download were not exercised against production. Vercel env vars and a redeploy are still required (listed in README).
+
 ## Build session record
 
 Add an entry after each actual Nexus session:

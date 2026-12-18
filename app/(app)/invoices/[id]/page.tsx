@@ -7,6 +7,7 @@ import { InvoiceStatusPill } from "@/components/pill";
 import { formatDate, formatMoney, todayIso } from "@/lib/format";
 import { balanceDueCents, parseMoneyToCents } from "@/lib/invoices/money";
 import { invoiceStatus, type InvoiceStatus } from "@/lib/invoices/status";
+import { whatsappEnabled } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 import { markInvoiceSent } from "../actions";
 
@@ -65,7 +66,9 @@ async function InvoiceContent({ id }: { id: string }) {
     (a, b) => (a.position ?? 0) - (b.position ?? 0),
   );
 
-  const [draftsResult, sendsResult] = await Promise.all([
+  const showEmailHistory = whatsappEnabled();
+  const [draftsResult, sendsResult] = showEmailHistory
+    ? await Promise.all([
     supabase
       .from("email_drafts")
       .select("ref, status, recipient_email, subject, created_at")
@@ -80,7 +83,8 @@ async function InvoiceContent({ id }: { id: string }) {
       .eq("kind", "invoice")
       .eq("related_id", invoice.id)
       .order("created_at", { ascending: false }),
-  ]);
+  ])
+    : [{ data: null }, { data: null }];
   const drafts = draftsResult.data ?? [];
   const sends = sendsResult.data ?? [];
 
@@ -209,6 +213,7 @@ async function InvoiceContent({ id }: { id: string }) {
         </div>
       </section>
 
+      {showEmailHistory && (
       <section aria-labelledby="email-history-heading" className="mt-8">
         <h2
           id="email-history-heading"
@@ -270,6 +275,7 @@ async function InvoiceContent({ id }: { id: string }) {
           the provider reports delivery.
         </p>
       </section>
+      )}
     </div>
   );
 }

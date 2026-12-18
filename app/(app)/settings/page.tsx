@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { InvoiceDetailsForm } from "@/components/invoice-details-form";
 import { WhatsAppLinkForm } from "@/components/whatsapp-link-form";
 import { displayWhatsAppNumber } from "@/lib/whatsapp/twilio";
+import { whatsappEnabled } from "@/lib/features";
 import {
   LEGAL_STRUCTURE_LABELS,
   TAX_TREATMENT_LABELS,
@@ -35,13 +36,16 @@ async function SettingsContent() {
     .maybeSingle();
   if (!business) redirect("/onboarding");
 
-  const { data: whatsappLink } = await supabase
-    .from("whatsapp_links")
-    .select("id, phone_e164, linked_at")
-    .eq("business_id", business.id)
-    .eq("status", "active")
-    .maybeSingle();
-  const sandboxNumber = displayWhatsAppNumber(process.env.TWILIO_WHATSAPP_FROM);
+  const showWhatsApp = whatsappEnabled();
+  const { data: whatsappLink } = showWhatsApp
+    ? await supabase
+        .from("whatsapp_links")
+        .select("id, phone_e164, linked_at")
+        .eq("business_id", business.id)
+        .eq("status", "active")
+        .maybeSingle()
+    : { data: null };
+  const sandboxNumber = showWhatsApp ? displayWhatsAppNumber(process.env.TWILIO_WHATSAPP_FROM) : null;
 
   const rows: [string, string][] = [
     ["Business name", business.name],
@@ -103,6 +107,7 @@ async function SettingsContent() {
         />
       </section>
 
+      {showWhatsApp && (
       <section aria-labelledby="whatsapp-heading" className="mt-8 rounded-lg bg-mint p-5">
         <h2
           id="whatsapp-heading"
@@ -127,6 +132,7 @@ async function SettingsContent() {
           sandboxNumber={sandboxNumber}
         />
       </section>
+      )}
 
       <p className="mt-4 text-sm text-ink-muted">
         Editing the rest of the profile and the tax set-aside percentage are not

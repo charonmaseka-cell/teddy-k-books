@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { formatDate, formatMoney } from "@/lib/format";
+import { payStatementsEnabled } from "@/lib/features";
 import { PAYROLL_DISCLAIMER } from "@/lib/payroll/statement";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,6 +18,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 async function PayStatementsContent() {
   await connection();
+  if (!payStatementsEnabled()) notFound();
 
   const supabase = await createClient();
   const {

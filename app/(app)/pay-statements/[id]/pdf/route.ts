@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
+import { payStatementsEnabled } from "@/lib/features";
 import { renderPayStatementPdfForBusiness } from "@/lib/payroll/pdf-service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  if (!payStatementsEnabled()) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const supabase = await createClient();
   const {

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ChevronDownIcon } from "@/components/icons";
 import { signOut } from "@/app/auth/actions";
+import { payStatementsEnabled } from "@/lib/features";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -93,6 +94,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       }
     >
       <AppShell
+      showPayStatements={payStatementsEnabled()}
       businessSlot={
         <Suspense
           fallback={

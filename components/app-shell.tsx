@@ -28,13 +28,18 @@ const NAV = [
 export function AppShell({
   businessSlot,
   userSlot,
+  showPayStatements = false,
   children,
 }: {
   businessSlot: React.ReactNode;
   userSlot: React.ReactNode;
+  showPayStatements?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const nav = showPayStatements
+    ? NAV
+    : NAV.filter((item) => item.href !== "/pay-statements");
 
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
@@ -57,7 +62,7 @@ export function AppShell({
 
           <nav aria-label="Main">
             <ul className="flex flex-col gap-1.5">
-              {NAV.map(({ href, label, Icon }) => {
+              {nav.map(({ href, label, Icon }) => {
                 const active =
                   pathname === href || pathname.startsWith(`${href}/`);
                 return (

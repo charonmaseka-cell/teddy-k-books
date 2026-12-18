@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { payStatementsEnabled } from "@/lib/features";
 import { buildPayStatementEmail, computePayStatement, parsePayLines } from "@/lib/payroll/statement";
 import { handleSendPayStatementDraft } from "@/lib/payroll/email";
 import { renderPayStatementPdfForBusiness } from "@/lib/payroll/pdf-service";
@@ -14,6 +15,7 @@ import { EMAIL_DRAFT_TTL_MS, nextEmailRef } from "@/lib/whatsapp/invoice-email";
 export type PayStatementFormState = { errors: string[] } | null;
 
 async function getOwnedBusiness() {
+  if (!payStatementsEnabled()) notFound();
   const supabase = await createClient();
   const {
     data: { user },

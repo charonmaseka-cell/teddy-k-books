@@ -10,6 +10,13 @@ import {
 } from "@/app/(app)/expenses/actions";
 import { EXPENSE_CATEGORIES } from "@/lib/expenses/categories";
 import { formatDate, formatMoney } from "@/lib/format";
+import { prepareReceiptFile } from "@/lib/receipts/compress-client";
+import {
+  MAX_ORIGINAL_RECEIPT_BYTES,
+  MAX_RECEIPT_BYTES,
+  RECEIPT_UPLOAD_HINT,
+  formatMegabytes,
+} from "@/lib/receipts/image-limits";
 import { CloseIcon } from "./icons";
 
 type Phase = "choose" | "extracting" | "review" | "saving" | "saved";
@@ -64,10 +71,22 @@ export function ReceiptCapturePanel({ onClose }: { onClose: () => void }) {
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setError(null);
-    setReceiptFile(file);
+    if (file.size > MAX_ORIGINAL_RECEIPT_BYTES) {
+      setError(`That photo is larger than ${formatMegabytes(MAX_ORIGINAL_RECEIPT_BYTES)} MB. Try a smaller photo or screenshot.`);
+      return;
+    }
     setPhase("extracting");
+    // Resize large photos in the browser so the upload (and the base64 preview
+    // returned by the server action) stay inside Vercel's 4.5 MB body limit.
+    const prepared = await prepareReceiptFile(file);
+    if (prepared.size > MAX_RECEIPT_BYTES) {
+      setError(`That photo is still too large after resizing (over ${formatMegabytes(MAX_RECEIPT_BYTES)} MB). Try a smaller photo or screenshot.`);
+      setPhase("choose");
+      return;
+    }
+    setReceiptFile(prepared);
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", prepared, prepared.name);
     try {
       const result = await extractReceipt(formData);
       if (!result.ok) {
@@ -176,7 +195,7 @@ export function ReceiptCapturePanel({ onClose }: { onClose: () => void }) {
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-teal/40 bg-mint p-8 text-center text-sm font-medium text-teal hover:border-teal">
                 <span>Choose a receipt image</span>
                 <span className="text-xs font-normal text-teal/80">
-                  JPG, PNG, WEBP or GIF, up to 10 MB
+                  {RECEIPT_UPLOAD_HINT}
                 </span>
                 <input
                   type="file"

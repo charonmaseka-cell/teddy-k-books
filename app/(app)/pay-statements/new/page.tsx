@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { PayStatementForm } from "@/components/pay-statement-form";
+import { payStatementsEnabled } from "@/lib/features";
 import { PAYROLL_DISCLAIMER } from "@/lib/payroll/statement";
 
 export const metadata = { title: "New pay statement · Teddy K Books" };
 
 export default function NewPayStatementPage() {
+  if (!payStatementsEnabled()) notFound();
   return (
     <div className="max-w-3xl">
       <Link href="/pay-statements" className="text-sm font-medium text-teal hover:underline">

@@ -73,6 +73,29 @@ Database migrations are in `supabase/migrations/` and are applied in order from 
 
 `.env.example` contains placeholders only. Local credentials belong in the ignored `.env.local` file. Production credentials will be configured in Vercel after provisioning. Server credentials and receipt extraction stay on the server.
 
+## Deployment (Vercel)
+
+Production URL: https://teddy-k-books.vercel.app
+
+Required Vercel environment variables (Project → Settings → Environment Variables, Production):
+
+| Variable | Value / notes |
+| --- | --- |
+| `NEXT_PUBLIC_APP_URL` | `https://teddy-k-books.vercel.app` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable (anon) key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-only; used by webhooks) |
+| `TKB_FIREWORKS_API_KEY` | Fireworks service account key for receipt extraction (not the Nexus pass key) |
+| `FIREWORKS_VISION_MODEL` | `accounts/fireworks/models/glm-5p3-flash` |
+
+Hidden features: leave `TKB_ENABLE_WHATSAPP` and `TKB_ENABLE_PAY_STATEMENTS` unset. When they are not `"true"`, the Settings → WhatsApp section, the Twilio and Resend webhooks, invoice email history and `/pay-statements` are hidden (404). Enabling them later also needs `TWILIO_*` and `RESEND_*` from `.env.example`, plus migrations `0006`–`0008`.
+
+Supabase Auth → URL Configuration: Site URL `https://teddy-k-books.vercel.app`; Redirect URLs must include `https://teddy-k-books.vercel.app/auth/callback`.
+
+Migrations required for production: `0001`–`0005` (already applied). `0006`–`0008` are only needed before enabling the hidden features.
+
+Receipt uploads: Vercel caps function request/response bodies at 4.5 MB. The web uploader resizes photos in the browser (max 1800 px, JPEG) to 2.5 MB or less, so originals up to 10 MB work; the server action also rejects anything over 2.5 MB.
+
 ## Data and compliance
 
 Demo businesses, customers, invoices, receipts and bank details are fictional. Private business records and Nexus verification screenshots stay outside the repository.

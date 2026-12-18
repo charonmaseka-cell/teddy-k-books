@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { whatsappEnabled } from "@/lib/features";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isValidTwilioSignature } from "@/lib/whatsapp/signature";
 import { processInboundMessage, type InboundMedia } from "@/lib/whatsapp/processor";
@@ -24,6 +25,7 @@ function twiml() {
  *    the WhatsApp reply run after the response via after().
  */
 export async function POST(request: Request) {
+  if (!whatsappEnabled()) return new Response("Not found.", { status: 404 });
   const config = getTwilioConfig();
   if (!config) {
     return new Response("Twilio is not configured.", { status: 503 });
