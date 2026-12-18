@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { InvoiceDetailsForm } from "@/components/invoice-details-form";
 import { WhatsAppLinkForm } from "@/components/whatsapp-link-form";
 import { displayWhatsAppNumber } from "@/lib/whatsapp/twilio";
+import { getConfiguredWhatsAppProvider } from "@/lib/whatsapp/provider";
 import { whatsappEnabled } from "@/lib/features";
 import {
   LEGAL_STRUCTURE_LABELS,
@@ -45,7 +46,12 @@ async function SettingsContent() {
         .eq("status", "active")
         .maybeSingle()
     : { data: null };
-  const sandboxNumber = showWhatsApp ? displayWhatsAppNumber(process.env.TWILIO_WHATSAPP_FROM) : null;
+  // The sandbox number is only shown when Twilio is the active provider.
+  const whatsappProvider = showWhatsApp ? getConfiguredWhatsAppProvider() : null;
+  const sandboxNumber =
+    whatsappProvider === "twilio"
+      ? displayWhatsAppNumber(process.env.TWILIO_WHATSAPP_FROM)
+      : null;
 
   const rows: [string, string][] = [
     ["Business name", business.name],

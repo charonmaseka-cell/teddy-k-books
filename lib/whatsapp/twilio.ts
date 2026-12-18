@@ -1,5 +1,8 @@
 import "server-only";
 import twilio from "twilio";
+import { MAX_RECEIPT_BYTES } from "./limits";
+
+export { MAX_RECEIPT_BYTES };
 
 export interface TwilioConfig {
   accountSid: string;
@@ -42,8 +45,6 @@ export async function sendWhatsAppMessage(
     return { ok: false, error: detail };
   }
 }
-
-export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 
 function isTwilioMediaUrl(url: string): boolean {
   try {
