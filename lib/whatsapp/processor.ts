@@ -25,6 +25,11 @@ import {
   type ReceiptDraftState,
 } from "./policy";
 import { downloadTwilioMedia, sendWhatsAppMessage } from "./twilio";
+import {
+  handleCancelEmailDraft,
+  handleEmailInvoiceCommand,
+  handleSendInvoiceDraft,
+} from "./invoice-email";
 
 export interface InboundMedia {
   url: string;
@@ -466,9 +471,20 @@ async function dispatchCommand(
       if (command.ref.startsWith("R-")) {
         return handleCancel(admin, businessId, command.ref, nowIso);
       }
-      return `Draft ${command.ref} can't be cancelled from here yet.`;
+      return handleCancelEmailDraft(admin, businessId, command.ref, nowIso);
     case "send":
+      if (command.ref.startsWith("I-")) {
+        return handleSendInvoiceDraft(admin, businessId, command.ref, nowIso);
+      }
+      return "That command isn't available yet.";
     case "email_invoice":
+      return handleEmailInvoiceCommand(
+        admin,
+        businessId,
+        command.invoiceNumber,
+        command.customerName,
+        nowIso,
+      );
     case "prepare_pay":
       return "That command isn't available yet.";
     case "link":

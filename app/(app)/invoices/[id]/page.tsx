@@ -65,6 +65,25 @@ async function InvoiceContent({ id }: { id: string }) {
     (a, b) => (a.position ?? 0) - (b.position ?? 0),
   );
 
+  const [draftsResult, sendsResult] = await Promise.all([
+    supabase
+      .from("email_drafts")
+      .select("ref, status, recipient_email, subject, created_at")
+      .eq("business_id", business.id)
+      .eq("kind", "invoice")
+      .eq("related_id", invoice.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("outbound_emails")
+      .select("status, recipient_email, created_at, provider_message_id, error")
+      .eq("business_id", business.id)
+      .eq("kind", "invoice")
+      .eq("related_id", invoice.id)
+      .order("created_at", { ascending: false }),
+  ]);
+  const drafts = draftsResult.data ?? [];
+  const sends = sendsResult.data ?? [];
+
   return (
     <div className="max-w-3xl">
       <Link href="/invoices" className="text-sm font-medium text-teal hover:underline">
@@ -189,8 +208,86 @@ async function InvoiceContent({ id }: { id: string }) {
           <PaymentForm invoiceId={invoice.id} balanceCents={balanceCents} />
         </div>
       </section>
+
+      <section aria-labelledby="email-history-heading" className="mt-8">
+        <h2
+          id="email-history-heading"
+          className="font-display text-2xl font-semibold text-teal"
+        >
+          Sending history
+        </h2>
+        {drafts.length === 0 && sends.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-muted">
+            No email drafts yet. From your linked WhatsApp number, send “Email invoice{" "}
+            {invoice.number} to {customer?.name ?? "the customer"}.” to prepare one.
+          </p>
+        ) : (
+          <>
+            {drafts.length > 0 && (
+              <ul className="mt-3 flex flex-col">
+                {drafts.map((draft) => (
+                  <li
+                    key={draft.ref}
+                    className="flex flex-col gap-1 border-b border-line py-3 text-sm sm:flex-row sm:items-baseline sm:justify-between"
+                  >
+                    <span>
+                      <span className="font-medium text-teal">{draft.ref}</span> · {draft.subject}{" "}
+                      <span className="text-ink-muted">→ {draft.recipient_email}</span>
+                    </span>
+                    <span className="text-xs text-ink-muted">
+                      <EmailStatusLabel status={draft.status} /> ·{" "}
+                      {formatDate(String(draft.created_at).slice(0, 10))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {sends.length > 0 && (
+              <ul className="mt-3 flex flex-col">
+                {sends.map((send, index) => (
+                  <li
+                    key={`${send.provider_message_id ?? "send"}-${index}`}
+                    className="flex flex-col gap-1 border-b border-line py-3 text-sm sm:flex-row sm:items-baseline sm:justify-between"
+                  >
+                    <span>
+                      Sent to {send.recipient_email}
+                      {send.error && (
+                        <span className="block text-xs text-red-700">{send.error}</span>
+                      )}
+                    </span>
+                    <span className="text-xs text-ink-muted">
+                      <EmailStatusLabel status={send.status} /> ·{" "}
+                      {formatDate(String(send.created_at).slice(0, 10))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+        <p className="mt-2 text-xs text-ink-muted">
+          “Sent” means the email provider accepted the message. “Delivered” is only shown once
+          the provider reports delivery.
+        </p>
+      </section>
     </div>
   );
+}
+
+function EmailStatusLabel({ status }: { status: string }) {
+  const labels: Record<string, string> = {
+    draft: "Draft — awaiting your approval",
+    approved: "Approved",
+    queued: "Queued",
+    sent: "Sent (accepted by provider)",
+    delivered: "Delivered",
+    failed: "Failed",
+    uncertain: "Uncertain — check before retrying",
+    cancelled: "Cancelled",
+    superseded: "Superseded — document changed",
+    expired: "Expired",
+  };
+  return <>{labels[status] ?? status}</>;
 }
 
 export default async function InvoicePage({
