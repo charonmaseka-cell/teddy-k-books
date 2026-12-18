@@ -63,6 +63,20 @@ Model option: Nexus Auto (open + closed models)
 - Checks run and results: `npm test` — 88/88 passed. `npm run lint` — clean. `npm run build` — succeeded, all signed-in routes partially prerendered with Suspense.
 - Remaining limitations: invoices, receipt capture, cash overview wiring and Vercel deployment still to come.
 
+## 2026-12-18 — Receipt storage, expense edit/delete
+
+- Date and timezone: 2026-12-18 (SAST).
+- Tool and verified Nexus connection: Claude Code. Nexus model routing for this session was not visible in the captured output, so it is recorded as unknown.
+- Runtime model note: the **app** calls Fireworks at runtime with a **Fireworks service account key** and `FIREWORKS_VISION_MODEL=accounts/fireworks/models/glm-5p3-flash` (GLM 5.3 Flash) for receipt extraction. This is separate from the **Nexus pass** used to build the app; Nexus-plan keys cannot call that model directly. Confirmed end to end by Charon on 2026-12-18 after renaming the app key to `TKB_FIREWORKS_API_KEY` (commit `518fbff`).
+- Work completed:
+  - `/expenses`: Edit (slide-over form for date, vendor, amount, category) and Delete with an inline confirm step; deleting also removes the stored receipt image.
+  - Confirmed the invoice PDF fixes from commit `7c58a5b` are in place: From block from Settings, customer-only Bill to, payment instructions, and live payments / Paid / Balance due on every download.
+  - Migration `0005_receipts_storage.sql` written (not yet applied at the time of writing): `expenses.receipt_path`, a private `receipts` bucket, owner-only `storage.objects` policies keyed on `<business_id>/…` object paths, and grants to `authenticated` and `service_role` (never `anon`).
+  - Confirm now uploads the receipt image to the private bucket; `/expenses/:id/receipt` checks ownership and redirects to a 60-second signed URL, linked as "View receipt" on `/expenses`. Server action body limit raised to 12 MB for 10 MB receipt images.
+- Models shown in Nexus, or "not visible": not visible in the captured output.
+- Checks run and results: `npm run lint` — clean. `tsc --noEmit` — clean. `npm run build` — succeeded. `npm test` — 141/141 passed.
+- Remaining limitations: migration 0005 must be run in Supabase before receipt images are stored; receipts already saved before 0005 have no image in storage. Live upload/view not tested from this session.
+
 ## Build session record
 
 Add an entry after each actual Nexus session:
