@@ -73,6 +73,9 @@ Model option: Nexus Auto (open + closed models)
   - Confirmed the invoice PDF fixes from commit `7c58a5b` are in place: From block from Settings, customer-only Bill to, payment instructions, and live payments / Paid / Balance due on every download.
   - Migration `0005_receipts_storage.sql` written (not yet applied at the time of writing): `expenses.receipt_path`, a private `receipts` bucket, owner-only `storage.objects` policies keyed on `<business_id>/…` object paths, and grants to `authenticated` and `service_role` (never `anon`).
   - Confirm now uploads the receipt image to the private bucket; `/expenses/:id/receipt` checks ownership and redirects to a 60-second signed URL, linked as "View receipt" on `/expenses`. Server action body limit raised to 12 MB for 10 MB receipt images.
+  - Cash overview (`lib/cash.ts`, tested): tax set-aside is $0.00 — never negative — when cash surplus is zero or negative, with the "No set-aside suggested from this period's cash surplus." note; Cash out excludes expenses linked to another expense ("same expense, link them" counts once).
+  - Deadline grouping (`lib/compliance/grouping.ts`, tested): Home "Coming up" and `/calendar` both split into "Overdue" (past due, not done, last 30 days) and "Coming up" (today onwards); a future date can never appear under Overdue.
+  - Demo receipt images added under `docs/demo/receipts/` (three fictional receipts).
 - Models shown in Nexus, or "not visible": not visible in the captured output.
 - Checks run and results: `npm run lint` — clean. `tsc --noEmit` — clean. `npm run build` — succeeded. `npm test` — 141/141 passed.
 - Remaining limitations: migration 0005 must be run in Supabase before receipt images are stored; receipts already saved before 0005 have no image in storage. Live upload/view not tested from this session.
