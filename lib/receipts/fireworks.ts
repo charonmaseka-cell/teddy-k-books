@@ -26,11 +26,12 @@ export function getFireworksConfig(): { apiKey: string; model: string } {
 export function buildReceiptPrompt(): string {
   const categories = EXPENSE_CATEGORIES.map((c) => `${c.value} (${c.label})`).join(", ");
   return [
-    "You read a photo of a business receipt and extract four fields.",
+    "You read a photo of a business receipt and extract five fields.",
     "Reply with ONLY a JSON object, no prose, with exactly these keys:",
     '  "date": the receipt date as YYYY-MM-DD (use the transaction date if several appear),',
     '  "vendor": the merchant name as printed,',
     '  "amount": the final total paid, as a decimal string like "42.80",',
+    '  "currency": the 3-letter ISO currency code printed or shown (for example "USD" for a dollar sign or US dollars, "EUR" for euros). Use "USD" when the receipt shows $ or no other currency; use null only if you truly cannot tell,',
     '  "category": exactly one of these values: ' + categories + ".",
     "Choose the category that best fits the vendor and items; use other when unsure.",
     "If a field is unreadable, use null for it.",

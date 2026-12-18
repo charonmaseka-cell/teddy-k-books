@@ -13,7 +13,18 @@ export interface ReceiptExtraction {
   date: string | null;
   vendor: string | null;
   amount: string | null;
+  currency: string | null;
   category: ExpenseCategoryValue;
+}
+
+/** Accepts "USD", "$", "us dollars", "EUR" → ISO code ("USD", "EUR"); null if absent. */
+export function normalizeCurrency(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const value = input.trim();
+  if (!value) return null;
+  if (/^(\$|usd|us\$|us dollars?|dollars?)$/i.test(value)) return "USD";
+  if (/^[A-Za-z]{3}$/.test(value)) return value.toUpperCase();
+  return null;
 }
 
 /** Pull the first JSON object out of a model reply (handles code fences and prose). */
@@ -121,6 +132,7 @@ export function parseReceiptExtraction(reply: string): ReceiptExtraction {
     date: normalizeDate(json.date),
     vendor: vendorRaw ? vendorRaw.slice(0, 120) : null,
     amount: normalizeAmount(json.amount),
+    currency: normalizeCurrency(json.currency),
     category: normalizeCategory(json.category),
   };
 }

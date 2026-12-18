@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { InvoiceDetailsForm } from "@/components/invoice-details-form";
+import { WhatsAppLinkForm } from "@/components/whatsapp-link-form";
+import { displayWhatsAppNumber } from "@/lib/whatsapp/twilio";
 import {
   LEGAL_STRUCTURE_LABELS,
   TAX_TREATMENT_LABELS,
@@ -32,6 +34,14 @@ async function SettingsContent() {
     .eq("owner_id", user.id)
     .maybeSingle();
   if (!business) redirect("/onboarding");
+
+  const { data: whatsappLink } = await supabase
+    .from("whatsapp_links")
+    .select("id, phone_e164, linked_at")
+    .eq("business_id", business.id)
+    .eq("status", "active")
+    .maybeSingle();
+  const sandboxNumber = displayWhatsAppNumber(process.env.TWILIO_WHATSAPP_FROM);
 
   const rows: [string, string][] = [
     ["Business name", business.name],
@@ -90,6 +100,31 @@ async function SettingsContent() {
           address={business.address}
           email={business.email}
           paymentInstructions={business.payment_instructions}
+        />
+      </section>
+
+      <section aria-labelledby="whatsapp-heading" className="mt-8 rounded-lg bg-mint p-5">
+        <h2
+          id="whatsapp-heading"
+          className="font-display text-xl font-semibold text-teal"
+        >
+          WhatsApp
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          Link your WhatsApp number to capture receipts by message. Each number is linked to
+          one business.
+        </p>
+        <WhatsAppLinkForm
+          link={
+            whatsappLink
+              ? {
+                  id: whatsappLink.id as string,
+                  phone: whatsappLink.phone_e164 as string,
+                  linkedAt: whatsappLink.linked_at as string,
+                }
+              : null
+          }
+          sandboxNumber={sandboxNumber}
         />
       </section>
 

@@ -12,6 +12,7 @@ import {
   extractJsonObject,
   normalizeAmount,
   normalizeCategory,
+  normalizeCurrency,
   normalizeDate,
   parseReceiptExtraction,
 } from "./parse";
@@ -19,12 +20,13 @@ import {
 describe("receipt parsing", () => {
   it("reads a clean JSON reply", () => {
     const result = parseReceiptExtraction(
-      '{"date":"2026-12-15","vendor":"Paper & Pine","amount":"42.80","category":"office"}',
+      '{"date":"2026-12-15","vendor":"Paper & Pine","amount":"42.80","currency":"$","category":"office"}',
     );
     expect(result).toEqual({
       date: "2026-12-15",
       vendor: "Paper & Pine",
       amount: "42.80",
+      currency: "USD",
       category: "office",
     });
   });
@@ -39,7 +41,7 @@ describe("receipt parsing", () => {
 
   it("returns nulls and 'other' for unusable replies", () => {
     const result = parseReceiptExtraction("I cannot read this image.");
-    expect(result).toEqual({ date: null, vendor: null, amount: null, category: "other" });
+    expect(result).toEqual({ date: null, vendor: null, amount: null, currency: null, category: "other" });
   });
 
   it("extracts the first JSON object", () => {
@@ -174,5 +176,17 @@ describe("similar expense detection (same amount, date within 3 days, similar ve
     expect(
       findSimilarExpenses([], { vendor: "Paper & Pine", date: "2026-12-15", amountCents: 4280 }),
     ).toEqual([]);
+  });
+});
+
+describe("currency parsing", () => {
+  it("maps dollar forms to USD and keeps ISO codes, null when absent", () => {
+    expect(normalizeCurrency("$")).toBe("USD");
+    expect(normalizeCurrency("usd")).toBe("USD");
+    expect(normalizeCurrency("US dollars")).toBe("USD");
+    expect(normalizeCurrency("eur")).toBe("EUR");
+    expect(normalizeCurrency("")).toBeNull();
+    expect(normalizeCurrency(null)).toBeNull();
+    expect(normalizeCurrency("dollars?")).toBeNull();
   });
 });
