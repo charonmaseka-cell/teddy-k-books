@@ -22,9 +22,11 @@ async function ExpensesContent() {
     .maybeSingle();
   if (!business) redirect("/onboarding");
 
+  // select("*") so the page keeps working if the receipt_path column (migration
+  // 0005) has not been added yet; the View receipt link appears once it has.
   const { data: expenses } = await supabase
     .from("expenses")
-    .select("id, date, vendor, category, amount, extracted_by_ai, source_file, linked_expense_id")
+    .select("*")
     .eq("business_id", business.id)
     .eq("confirmed", true)
     .order("date", { ascending: false });
@@ -38,6 +40,7 @@ async function ExpensesContent() {
     extractedByAi: Boolean(row.extracted_by_ai),
     sourceFile: (row.source_file as string | null) ?? null,
     linked: Boolean(row.linked_expense_id),
+    receiptPath: (row.receipt_path as string | null | undefined) ?? null,
   }));
 
   return <ExpensesView expenses={rows} />;

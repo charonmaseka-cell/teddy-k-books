@@ -290,3 +290,118 @@ export async function saveExpense(formData: FormData): Promise<SaveExpenseResult
   revalidatePath("/expenses");
   return { ok: true };
 }
+
+export type ExpenseMutationResult = { ok: true } | { ok: false; error: string };
+
+/** Edit a confirmed expense's fields (date, vendor, amount, category). */
+export async function updateExpense(formData: FormData): Promise<ExpenseMutationResult> {
+  const supabase = await createClient();
+  const business = await getOwnedBusiness(supabase);
+
+  const id = String(formData.get("id") ?? "").trim();
+  const date = String(formData.get("date") ?? "").trim();
+  const vendor = String(formData.get("vendor") ?? "").trim();
+  const amountRaw = String(formData.get("amount") ?? "").trim();
+  const category = String(formData.get("category") ?? "");
+
+  if (!id) return { ok: false, error: "Expense not found." };
+  if (!isValidIsoDate(date)) return { ok: false, error: "Enter the expense date." };
+  if (!vendor) return { ok: false, error: "Enter the vendor." };
+  if (vendor.length > 120) return { ok: false, error: "Keep the vendor name under 120 characters." };
+  if (!(EXPENSE_CATEGORY_VALUES as readonly string[]).includes(category)) {
+    return { ok: false, error: "Choose a category." };
+  }
+
+  let amountCents: number;
+  try {
+    amountCents = parseMoneyToCents(amountRaw);
+  } catch {
+    return { ok: false, error: "Enter an amount like 42.80." };
+  }
+  if (amountCents <= 0) return { ok: false, error: "The amount must be greater than zero." };
+
+  const { data, error } = await supabase
+    .from("expenses")
+    .update({
+      date,
+      vendor,
+      amount: centsToDecimalString(amountCents),
+      category: category as ExpenseCategoryValue,
+    })
+    .eq("id", id)
+    .eq("business_id", business.id)
+    .eq("confirmed", true)
+    .select("id");
+
+  if (error) {
+    console.error("[updateExpense]", error);
+    return {
+      ok: false,
+      error:
+        process.env.NODE_ENV !== "production"
+          ? `Couldn't update the expense. (dev: ${error.code} ${error.message})`
+          : "Couldn't update the expense. Please try again.",
+    };
+  }
+  if (!data || data.length === 0) return { ok: false, error: "Expense not found." };
+
+  revalidatePath("/dashboard");
+  revalidatePath("/expenses");
+  return { ok: true };
+}
+
+/**
+ * Delete a confirmed expense. Expenses linked to it have their link cleared
+ * by the foreign key (on delete set null); the stored receipt image, if any,
+ * is removed from the private bucket too.
+ */
+export async function deleteExpense(formData: FormData): Promise<ExpenseMutationResult> {
+  const supabase = await createClient();
+  const business = await getOwnedBusiness(supabase);
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return { ok: false, error: "Expense not found." };
+
+  // select("*") so this keeps working before the receipt_path migration is applied.
+  const { data: existing, error: loadError } = await supabase
+    .from("expenses")
+    .select("*")
+    .eq("id", id)
+    .eq("business_id", business.id)
+    .eq("confirmed", true)
+    .maybeSingle();
+  if (loadError) {
+    console.error("[deleteExpense] load", loadError);
+    return { ok: false, error: "Couldn't delete the expense. Please try again." };
+  }
+  if (!existing) return { ok: false, error: "Expense not found." };
+
+  const { data, error } = await supabase
+    .from("expenses")
+    .delete()
+    .eq("id", id)
+    .eq("business_id", business.id)
+    .select("id");
+
+  if (error) {
+    console.error("[deleteExpense]", error);
+    return {
+      ok: false,
+      error:
+        process.env.NODE_ENV !== "production"
+          ? `Couldn't delete the expense. (dev: ${error.code} ${error.message})`
+          : "Couldn't delete the expense. Please try again.",
+    };
+  }
+  if (!data || data.length === 0) return { ok: false, error: "Expense not found." };
+
+  const receiptPath = (existing as { receipt_path?: string | null }).receipt_path;
+  if (receiptPath) {
+    const { error: removeError } = await supabase.storage.from("receipts").remove([receiptPath]);
+    if (removeError) console.error("[deleteExpense] receipt remove", removeError);
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/expenses");
+  return { ok: true };
+}
