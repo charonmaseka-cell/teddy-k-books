@@ -27,6 +27,8 @@ export function ReceiptCapturePanel({ onClose }: { onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>("choose");
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<ReceiptDraft | null>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptWarning, setReceiptWarning] = useState<string | null>(null);
   const [fields, setFields] = useState({
     date: "",
     vendor: "",
@@ -62,6 +64,7 @@ export function ReceiptCapturePanel({ onClose }: { onClose: () => void }) {
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setError(null);
+    setReceiptFile(file);
     setPhase("extracting");
     const formData = new FormData();
     formData.append("file", file);
@@ -105,6 +108,7 @@ export function ReceiptCapturePanel({ onClose }: { onClose: () => void }) {
     formData.set("extracted_by_ai", "true");
     formData.set("duplicate_choice", choice);
     formData.set("link_to_id", linkToId);
+    if (receiptFile) formData.set("receipt_file", receiptFile, receiptFile.name);
 
     try {
       const result = await saveExpense(formData);
@@ -119,6 +123,7 @@ export function ReceiptCapturePanel({ onClose }: { onClose: () => void }) {
         setPhase("review");
         return;
       }
+      setReceiptWarning(result.receiptWarning ?? null);
       setPhase("saved");
       router.refresh();
     } catch (err) {
@@ -346,6 +351,11 @@ export function ReceiptCapturePanel({ onClose }: { onClose: () => void }) {
               <p role="status" className="rounded-lg bg-mint p-5 text-sm text-teal">
                 Expense saved. Your cash out on the dashboard has been updated.
               </p>
+              {receiptWarning && (
+                <p role="alert" className="rounded-lg border border-amber bg-amber-soft/50 p-4 text-sm text-ink">
+                  {receiptWarning}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={onClose}

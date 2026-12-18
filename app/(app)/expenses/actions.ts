@@ -15,6 +15,12 @@ import { createClient } from "@/lib/supabase/server";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
 
 export type DuplicateInfo = {
   id: string;
@@ -40,7 +46,7 @@ export type ExtractReceiptResult =
   | { ok: false; error: string };
 
 export type SaveExpenseResult =
-  | { ok: true }
+  | { ok: true; receiptWarning?: string }
   | {
       ok: false;
       error?: string;
@@ -262,7 +268,33 @@ export async function saveExpense(formData: FormData): Promise<SaveExpenseResult
     }
   }
 
-  const { error } = await supabase.from("expenses").insert({
+  // Store the receipt image in the private "receipts" bucket under
+  // <business_id>/<uuid>.<ext> (migration 0005). If the upload fails (for
+  // example, the migration has not been applied yet) the expense is still
+  // saved and the owner is told the image was not kept.
+  const receiptFile = formData.get("receipt_file");
+  let receiptPath: string | null = null;
+  let receiptWarning: string | undefined;
+  if (receiptFile instanceof File && receiptFile.size > 0) {
+    const ext = IMAGE_EXTENSIONS[receiptFile.type];
+    if (!ext || receiptFile.size > MAX_BYTES) {
+      receiptWarning = "The receipt image wasn't kept (unsupported type or larger than 10 MB).";
+    } else {
+      const path = `${business.id}/${crypto.randomUUID()}.${ext}`;
+      const bytes = new Uint8Array(await receiptFile.arrayBuffer());
+      const { error: uploadError } = await supabase.storage
+        .from("receipts")
+        .upload(path, bytes, { contentType: receiptFile.type, upsert: false });
+      if (uploadError) {
+        console.error("[saveExpense] receipt upload", uploadError);
+        receiptWarning = "The expense was saved, but the receipt image couldn't be stored.";
+      } else {
+        receiptPath = path;
+      }
+    }
+  }
+
+  const insertRow: Record<string, unknown> = {
     business_id: business.id,
     date,
     vendor,
@@ -273,10 +305,17 @@ export async function saveExpense(formData: FormData): Promise<SaveExpenseResult
     extracted_by_ai: extractedByAi,
     confirmed: true,
     linked_expense_id: linkedExpenseId,
-  });
+  };
+  if (receiptPath) insertRow.receipt_path = receiptPath;
+
+  const { error } = await supabase.from("expenses").insert(insertRow);
 
   if (error) {
     console.error("[saveExpense]", error);
+    if (receiptPath) {
+      const { error: removeError } = await supabase.storage.from("receipts").remove([receiptPath]);
+      if (removeError) console.error("[saveExpense] receipt cleanup", removeError);
+    }
     return {
       ok: false,
       error:
@@ -288,7 +327,7 @@ export async function saveExpense(formData: FormData): Promise<SaveExpenseResult
 
   revalidatePath("/dashboard");
   revalidatePath("/expenses");
-  return { ok: true };
+  return receiptWarning ? { ok: true, receiptWarning } : { ok: true };
 }
 
 export type ExpenseMutationResult = { ok: true } | { ok: false; error: string };
