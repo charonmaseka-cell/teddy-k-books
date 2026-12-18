@@ -9,7 +9,7 @@ Teddy K Books brings invoices, confirmed expenses and upcoming filing tasks into
 
 ## Project status
 
-Under active development during build week (15–20 December 2026). Built so far: business onboarding, the federal + Texas compliance calendar, customers, invoices with PDF download and payments, receipt capture with Fireworks extraction (web and WhatsApp), cash overview, expense editing, and private receipt storage. Approved additions in progress (18 Dec 2026): WhatsApp receipt capture, WhatsApp invoice email approval with Resend delivery, and a simple pay-statement generator. Vercel deployment is pending. Day-by-day notes are in [NEXUS_LOG.md](NEXUS_LOG.md).
+Under active development during build week (15–20 December 2026). Built so far: business onboarding, the federal + Texas compliance calendar, customers, invoices with PDF download and payments, receipt capture with Fireworks extraction (web and WhatsApp), WhatsApp invoice email approval with Resend delivery, a simple pay-statement generator, cash overview, expense editing, and private receipt storage. Migrations `0006`–`0008` and the Twilio/Resend configuration still need to be applied/verified live. Vercel deployment is pending. Day-by-day notes are in [NEXUS_LOG.md](NEXUS_LOG.md).
 
 ## Planned release
 
