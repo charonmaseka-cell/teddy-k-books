@@ -180,6 +180,13 @@ Model option: Nexus Auto (open + closed models)
 - Not verified here: hosted Supabase schema (the read-only probe was blocked by the session's auto-mode permission classifier, so the presence of `payroll_employees`, `pay_statements`, `pay_statement_lines` is unconfirmed), hosted sign-in and the hosted pay-statement save → PDF path, receipt extraction against the live Fireworks service, hosted invoice PDF download, and Vercel settings/redeployment (no Vercel CLI session). Production must keep `TKB_ENABLE_PAY_STATEMENTS` off until the hosted check passes; if not verified by 01:00 SAST the owner should set it `false` and leave pay statements out of the demo.
 - Remaining limitations: web pay statements are a demo candidate pending the hosted save → PDF check; WhatsApp and document-email delivery remain outside the live demo; the new build has not been deployed from this session.
 
+## 2026-12-20 (evidence update) — Nexus dashboard usage confirmed
+
+- Source: Nexus dashboard, Analytics → Usage, account `charonmaseka-711n39h`, last 14 days, reviewed 20 December 2026 (owner-reported).
+- Dashboard-confirmed usage: **15, 16, 17, 18 and 20 December 2026**, **88.78M tokens total**, with models `deepseek-v4p1-flash-1214`, `deepseek-v4p1-flash-1017`, `kimi-k3p1-pro`, `glm-5p3-flash` and `gpt-6-luna` (closed).
+- Scope and limits: this is aggregate account usage for those dates. The dashboard view did not attribute models or tokens to individual sessions, so no per-session routing, timings or spend are added and earlier entries are not reclassified; unknown per-session routing remains unknown.
+- Documentation update only; no code or tests changed. Raw screenshots and account details beyond the account identifier stay outside the repository.
+
 ## Build session record
 
 Add an entry after each actual Nexus session:
