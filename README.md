@@ -11,7 +11,9 @@ Teddy K Books brings invoices, confirmed expenses and upcoming filing tasks into
 
 Built during 15–20 December 2026 and deployed at **[teddy-k-books.vercel.app](https://teddy-k-books.vercel.app)**.
 
-The application includes onboarding, a federal + Texas deadline calendar, customers, invoices with PDF downloads and payment recording, Fireworks receipt extraction with owner confirmation, duplicate warnings, expense editing, private receipt storage and a cash overview. Meta WhatsApp workflows and employer-supplied pay statements are also implemented; their live verification status is listed below.
+The application includes onboarding, a federal + Texas deadline calendar, customers, invoices with PDF downloads and payment recording, Fireworks receipt extraction with owner confirmation, duplicate warnings, expense editing, private receipt storage and a cash overview. Meta WhatsApp workflows and employer-supplied pay statements are implemented extensions, excluded from the live hackathon demo because their end-to-end production flows are not validated.
+
+**Final demo scope:** the web application. No new WhatsApp business number or account is required for the submission. Keep WhatsApp and pay-statement controls disabled in the public deployment; retain their implementation as the next integration pathway. The final review and recording sequence are in [docs/FINAL_REVIEW.md](docs/FINAL_REVIEW.md).
 
 ### Verification status — 20 December 2026
 
@@ -32,9 +34,11 @@ A configured webhook or visible feature is not evidence that the whole workflow 
 - Customers, invoices, PDF downloads and payment recording.
 - Receipt extraction using a Fireworks-hosted vision model, with editable fields and confirmation before an expense is saved.
 - File and transaction duplicate warnings.
-- Cash in, cash out, cash surplus, an owner-selected tax set-aside estimate and upcoming tasks.
+- Cash in, cash out, cash surplus, a tax set-aside estimate (currently a fixed 25% in the dashboard) and upcoming tasks.
 
-Added 18 December 2026 (brief 4.6):
+### Implemented extensions — excluded from the live demo
+
+Added 18 December 2026 (brief 4.6). The following describes the implemented design; it is not a claim of a successful live Meta or document-email run:
 
 - **WhatsApp receipt capture** through the Meta WhatsApp Cloud API. An owner links a number in Settings with an expiring, single-use code, sends a receipt photo, reviews the extracted draft (`R-014`), corrects fields with `CORRECT R-014 <field> <value>` and confirms with `SAVE R-014` or `CANCEL R-014`.
 - **Invoice email approval**: "Email invoice INV-0001 to Riverbend Cafe." prepares the PDF, recipient, subject and body as draft `I-014`; `SEND I-014` sends it once through Resend; `CANCEL I-014` discards it. Sending history appears on the invoice page.
@@ -77,7 +81,9 @@ npm run build      # production build
 
 Database migrations are in `supabase/migrations/` and are applied in order from the Supabase SQL Editor (`0001_init.sql` through `0011_repair_provider_message_id.sql`).
 
-### WhatsApp and email setup (brief 4.6)
+### Optional integration setup (brief 4.6)
+
+Deferred until after the hackathon demo. Keep the application implementation in place; do not create or migrate a WhatsApp business account just to record the video. Supabase SMTP for web sign-in remains enabled.
 
 WhatsApp uses the Meta WhatsApp Cloud API only (webhook at `/api/webhooks/meta/whatsapp`). Migration `0009_meta_whatsapp.sql` adds Meta message ids, reply status tracking and the status table; `0010_meta_only_whatsapp.sql` replaces the old Twilio message-id column with one provider-neutral deduplication id while keeping existing rows; `0011_repair_provider_message_id.sql` is the rerunnable repair for databases where 0010 already ran or stopped part-way (it reads legacy columns only when they exist). All of them must be applied before WhatsApp is enabled.
 
@@ -106,6 +112,8 @@ Required Vercel environment variables (Project → Settings → Environment Vari
 | `TKB_FIREWORKS_API_KEY` | Fireworks service account key for receipt extraction (not the Nexus pass key) |
 | `FIREWORKS_VISION_MODEL` | `accounts/fireworks/models/glm-5p3-flash` |
 
+**Final demo configuration:** set `TKB_ENABLE_WHATSAPP=false` and `TKB_ENABLE_PAY_STATEMENTS=false` in Vercel Production, then redeploy. This hides unfinished setup routes and document-email controls while leaving Supabase SMTP sign-in and the core web workflow available. Applying these production values must be confirmed separately; this documentation commit does not change Vercel settings.
+
 Feature flags control availability; they are not a record of live test results. `TKB_ENABLE_WHATSAPP=true` enables WhatsApp Settings, the Meta/Resend webhooks and invoice-email history. `TKB_ENABLE_PAY_STATEMENTS=true` enables the pay-statement pages and PDF routes. Leave an unverified workflow hidden from the public demo until it can be completed reliably. The 20 December screenshot shows WhatsApp Settings enabled; pay-statement production status has not been confirmed. Configure the corresponding `META_*` and `RESEND_*` variables and apply the required migrations before testing.
 
 Meta WhatsApp Cloud API variables (server-only, Production):
@@ -131,7 +139,7 @@ Receipt uploads: Vercel caps function request/response bodies at 4.5 MB. The web
 
 Demo businesses, customers, invoices, receipts and bank details are fictional. Private business records and Nexus verification screenshots stay outside the repository.
 
-Calendar rules use checked official sources; a language model does not calculate filing deadlines. The product tracks tasks and cash activity and does not file returns or calculate tax liability. The tax set-aside is an owner-selected estimate.
+Calendar rules use checked official sources; a language model does not calculate filing deadlines. The product tracks tasks and cash activity and does not file returns or calculate tax liability. The tax set-aside is an estimate; the current dashboard uses 25%, and profile/rate editing is not implemented.
 
 ## How this is being built
 
@@ -147,7 +155,7 @@ Private submission evidence must come from my registered Nexus account: Analytic
 
 ## Submission access and demo
 
-The repository must be public for submission. Before changing visibility, scan all Git history and relevant refs for credentials and private data with redacted results; a current-file check is insufficient. No complete history scan is claimed by this README update.
+The repository must be public for submission. A credential-pattern review covered all 45 commits reachable from the only listed ref, `refs/heads/main`, through `d4f3cd7`, and all 295 unique text-file versions. No credential matches requiring action were found; apparent assignment matches were empty `.env.example` fields. Six binary assets, unreachable history and local/untracked files were outside this scan. This was a pattern-based review, not a Gitleaks run or a guarantee that every possible secret format was detected. See [the final review](docs/FINAL_REVIEW.md) for scope.
 
 The demo uses fictional data and shows a real input through the deployed application. WhatsApp and pay-statement integrations are described as implemented but live-unverified until their complete runs are demonstrated. The video includes my own human narration.
 

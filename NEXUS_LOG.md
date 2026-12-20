@@ -153,6 +153,16 @@ Model option: Nexus Auto (open + closed models)
 - Preserved prior session entries and their unknown/unverified routing. No private Analytics → Usage or Savings evidence was reviewed here, and no additional sessions were reclassified.
 - File-content review only; no application code or tests changed, no new test run, no full Git-history secret scan, and no repository-visibility change.
 
+## 2026-12-20 (final demo freeze) — core web scope and repository review
+
+- Owner decision: stop WhatsApp number/account onboarding and QR work; show the working web application. Retain Meta WhatsApp and pay-statement implementation as extensions awaiting live validation.
+- Tool: ChatGPT/Codex with GitHub integration for review and documentation. Not claimed as Nexus usage. No application implementation or test development.
+- Read-only source review confirmed the nonnegative set-aside, linked-duplicate cash exclusion, separated deadline groups, receipt review/confirmation and feature-gating logic.
+- Public landing page loaded in the cloud browser. No authenticated production walkthrough or new automated test run was completed.
+- Credential-pattern review: all 45 commits reachable from the only listed ref through `d4f3cd7`; 295 unique text blobs read with matching SHAs; no unresolved candidate findings. Six binary assets and unreachable/local history excluded. Not a Gitleaks run.
+- Updated README, both brief copies and `docs/FINAL_REVIEW.md` with the freeze decision, scan scope, live-check limitations, recording sequence and corrected 06:59 SAST deadline.
+- Production feature-flag changes, authenticated rehearsal, private Nexus proof, repository visibility and final submission still require completion/verification. No Vercel or account settings changed here.
+
 ## Build session record
 
 Add an entry after each actual Nexus session:

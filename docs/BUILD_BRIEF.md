@@ -1,5 +1,7 @@
 # Teddy K Books: Build Brief
 
+> Final submission decision (20 December): the recorded demo is the core web workflow. WhatsApp and pay-statement integration live validation is deferred; do not create a business number/account for this submission. Keep their production flags off and follow [the final review](FINAL_REVIEW.md). The historical build plan below is not a live verification record.
+
 Fireworks Ultra-Fast Buildathon · Startup track · Nexus Auto (open + closed weights)
 Written 15 December 2026 · Owner: Charon Maseka
 
@@ -224,7 +226,7 @@ A seed script that creates **"Maple & Main Bakery LLC"** (fictional): Austin, Te
 | **Fri 18** | Receipt AI + duplicate checks, cash overview, deploy to production | End-to-end test pass | Try it on real receipts. Create the HackerSquad entry |
 | **Sat 19** | Fixes only, demo seed, README. **Feature freeze 18:00** | Final review | Record screen clips |
 | **Sun 20** | — | — | Voiceover, edit, upload, Nexus screenshot, repo → public. **Submit by 20:00 SAST** |
-| Mon 21 | — | — | Safety margin until 09:59 SAST |
+| Mon 21 | — | — | Final cutoff 06:59 SAST (04:59 UTC); no later safety margin |
 
 ## 12. Video plan (four required parts)
 
@@ -245,7 +247,7 @@ A seed script that creates **"Maple & Main Bakery LLC"** (fictional): Austin, Te
 - [ ] No keys in the repo; `.env*` ignored. No real personal or company data anywhere.
 - [ ] NEXUS_LOG.md has an entry for every build day.
 - [ ] Repo switched to **public**, with licence and README (what it does, how to run it, how Nexus was used, AI-assistance disclosure, prior-work note).
-- [ ] Redacted Nexus dashboard screenshot ready.
+- [ ] Both private Nexus screenshots ready: Analytics → Usage for build week and Savings for the last seven days; Account ID visible, keys/email/billing hidden.
 - [ ] Repo, live app and video links stay up through judging.
 
 ## 14. Risks
