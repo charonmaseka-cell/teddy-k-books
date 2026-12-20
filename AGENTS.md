@@ -13,7 +13,7 @@ Teddy K Books is developed by Charon Maseka for the Fireworks Ultra-Fast Buildat
 - Record actual activity in `NEXUS_LOG.md`; keep unknown model routing, timings and spend marked unknown.
 - Commit completed steps. Separate branches or sequential committed steps prevent simultaneous edits to the same files.
 - Stack changes need a project decision before implementation.
-- Supabase is provisioned; migrations live in `supabase/migrations/`. Vercel deployment is still pending.
+- Supabase is provisioned; migrations live in `supabase/migrations/`. The application is deployed at https://teddy-k-books.vercel.app; the README records current live verification limits.
 
 ## Implementation standards
 

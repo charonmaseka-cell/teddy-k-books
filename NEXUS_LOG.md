@@ -144,6 +144,15 @@ Model option: Nexus Auto (open + closed models)
 - Not tested: the hosted Supabase database itself. The live schema probe was blocked by the session's auto-mode permission classifier, so the hosted DB state was inferred from the pasted error (first run of 0010 already dropped `twilio_message_sid`). Running 0011 in the Supabase SQL Editor is still required.
 - Remaining limitations: if the hosted table contains rows with no id or duplicate ids, 0011 stops with a message naming the count; those rows must be resolved manually.
 
+## 2026-12-20 (documentation review) — deployment status and AI disclosure
+
+- Tool: ChatGPT/Codex using the GitHub integration; documentation only. This review is not claimed as Nexus usage.
+- Updated the README and engineering context to reflect the deployed app, distinguish implemented workflows from live-verified runs, and replace the outdated statement that Nexus development was only planned.
+- Owner screenshots showed a Books sign-in email marked delivered in Resend and WhatsApp Settings generating a single-use link code. Earlier owner screenshots showed Meta's verified callback. These do not establish a complete inbound WhatsApp receipt or invoice-email run.
+- The owner reported completing the `0011` hosted repair. No hosted database inspection was performed in this review.
+- Preserved prior session entries and their unknown/unverified routing. No private Analytics → Usage or Savings evidence was reviewed here, and no additional sessions were reclassified.
+- File-content review only; no application code or tests changed, no new test run, no full Git-history secret scan, and no repository-visibility change.
+
 ## Build session record
 
 Add an entry after each actual Nexus session:

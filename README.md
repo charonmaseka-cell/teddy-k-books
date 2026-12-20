@@ -9,9 +9,23 @@ Teddy K Books brings invoices, confirmed expenses and upcoming filing tasks into
 
 ## Project status
 
-Under active development during build week (15–20 December 2026). Built so far: business onboarding, the federal + Texas compliance calendar, customers, invoices with PDF download and payments, receipt capture with Fireworks extraction (web and WhatsApp), WhatsApp invoice email approval with Resend delivery, a simple pay-statement generator, cash overview, expense editing, and private receipt storage. Migrations `0006`–`0008` and the Twilio/Resend configuration still need to be applied/verified live. Vercel deployment is pending. Day-by-day notes are in [NEXUS_LOG.md](NEXUS_LOG.md).
+Built during 15–20 December 2026 and deployed at **[teddy-k-books.vercel.app](https://teddy-k-books.vercel.app)**.
 
-## Planned release
+The application includes onboarding, a federal + Texas deadline calendar, customers, invoices with PDF downloads and payment recording, Fireworks receipt extraction with owner confirmation, duplicate warnings, expense editing, private receipt storage and a cash overview. Meta WhatsApp workflows and employer-supplied pay statements are also implemented; their live verification status is listed below.
+
+### Verification status — 20 December 2026
+
+| Area | Observed evidence | Remaining verification |
+| --- | --- | --- |
+| Hosted application and sign-in | Deployed application shown in the browser; Resend marked a Books sign-in email delivered; the owner reached Settings. | Repeat the complete judge-facing demo on the submitted deployment. |
+| Web receipt capture | Extraction, owner confirmation, dashboard update and duplicate warnings demonstrated in local-development screenshots. | Repeat this flow on the hosted deployment before describing it as production-verified. |
+| Meta WhatsApp | Meta dashboard showed the callback verified. Settings was visible and generated an expiring link code. | Successful inbound account linking, a receipt saved by WhatsApp, and an approved invoice email have not yet been demonstrated end to end. |
+| Pay statements | Generator, PDF and approval logic implemented; automated checks reported in the build log. | Hosted enablement and a live approved-email run have not been confirmed. |
+| Database repair | The owner reported running the new `0011` repair successfully in Supabase after the old `0010` rerun failed. | No independent hosted-schema inspection was completed in this documentation review. |
+
+A configured webhook or visible feature is not evidence that the whole workflow has passed. The demo should show confirmed runs and label any unverified integration explicitly. Historical implementation and test results are recorded in [NEXUS_LOG.md](NEXUS_LOG.md).
+
+## Implemented workflows
 
 - Business onboarding with separate legal structure and federal tax treatment.
 - A personalised deadline calendar with official sources, review dates, coverage notes and date overrides.
@@ -39,7 +53,7 @@ Texas is the initial state pack. Other state dates are entered by the owner. Pay
 | [Nexus log](NEXUS_LOG.md) | Actual build sessions and supporting evidence |
 | [Environment template](.env.example) | Configuration names with empty values |
 
-## Planned stack
+## Stack
 
 Next.js App Router, TypeScript and Tailwind; Supabase Postgres, Auth and private receipt storage; Vercel hosting; Fireworks receipt extraction (`FIREWORKS_VISION_MODEL`, key `TKB_FIREWORKS_API_KEY`); server-side PDFs; Meta WhatsApp Cloud API (Graph API over HTTPS); Resend email (`resend` Node SDK); Vitest for automated checks.
 
@@ -52,7 +66,7 @@ git clone https://github.com/charonmaseka-cell/teddy-k-books.git
 cd teddy-k-books
 ```
 
-Application coding runs through Fireworks Nexus with Nexus Auto. The entry points are `nexus claude` and `nexus codex`, subject to a verified local Nexus setup.
+For new application work, verify the Fireworks Nexus connection before coding. The entry points are `nexus claude` and `nexus codex`, subject to the installed CLI setup. Historical sessions with unverified routing remain identified as such in `NEXUS_LOG.md`.
 
 ```sh
 npm install        # install dependencies
@@ -71,10 +85,11 @@ WhatsApp uses the Meta WhatsApp Cloud API only (webhook at `/api/webhooks/meta/w
 2. **Verify token**: generate a random verify token locally (e.g. 32 random bytes as hex) into `META_WEBHOOK_VERIFY_TOKEN` — never commit or paste it. The GET handshake at `/api/webhooks/meta/whatsapp` returns `hub.challenge` as plain text only when `hub.mode=subscribe` and `hub.verify_token` matches it.
 3. **Webhook subscription**: the callback URL is `https://<your-app>/api/webhooks/meta/whatsapp` (for local testing use an HTTPS tunnel such as `ngrok http 3000`). In the Meta app dashboard open WhatsApp → Configuration → Webhook → Edit, enter the callback URL and the same verify token, and click Verify and save. Then subscribe to the **messages** webhook field. Every `POST` is verified against `X-Hub-Signature-256` (HMAC-SHA256 of the raw body with the App Secret) before parsing; requests are refused while the secret is unset. Meta's webhook is set at the app level, so it applies to both local tunnel and production URLs — use a separate Meta app or update the URL when switching.
 4. **Linking**: in Settings → WhatsApp, enter your phone number in international format (`+1…`), get the six-digit code, then message `LINK <code>` from that WhatsApp number to the Teddy K Books WhatsApp number within 10 minutes. Messaging the business number alone does not link an account. Replies are plain text and deliver inside Meta's 24-hour customer service window (the owner's message opens it).
-5. **Resend**: create an API key and verify a sending domain or address. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (e.g. `Teddy K Books <books@yourdomain>`). Add a Resend webhook for `email.delivered`, `email.bounced`, `email.failed` and `email.complained` pointing at `https://<your-app>/api/webhooks/resend` and put its signing secret (`whsec_…`) in `RESEND_WEBHOOK_SECRET`.
-6. Use fictional customers and a controlled test inbox for demos. Never put real keys in the repository.
+5. **Document email through Resend**: use a project-specific sending API key restricted to an existing verified domain. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL`. Add a Resend webhook for `email.delivered`, `email.bounced`, `email.failed` and `email.complained` pointing at `https://<your-app>/api/webhooks/resend` and put its signing secret (`whsec_…`) in `RESEND_WEBHOOK_SECRET`. A provider-accepted email is sent; delivery is a separate event.
+6. **Sign-in email is separate**: configure custom SMTP in the Teddy K Books Supabase project's Authentication → Email → SMTP Settings. Resend uses host `smtp.resend.com`, port `465`, username `resend`, and the project-specific API key as password. Use a sender on the verified domain. Vercel's `RESEND_API_KEY` alone does not configure Supabase Auth email.
+7. Use fictional customers and a controlled test inbox for demos. Keep this setup limited to Teddy K Books; do not change Akanya's credentials, DNS, infrastructure or project settings. Never put real keys in the repository.
 
-`.env.example` contains placeholders only. Local credentials belong in the ignored `.env.local` file. Production credentials will be configured in Vercel after provisioning. Server credentials and receipt extraction stay on the server.
+`.env.example` contains placeholders only. Local credentials belong in the ignored `.env.local` file. Production credentials are configured in the Teddy K Books Vercel project. Server credentials and receipt extraction stay on the server.
 
 ## Deployment (Vercel)
 
@@ -91,7 +106,7 @@ Required Vercel environment variables (Project → Settings → Environment Vari
 | `TKB_FIREWORKS_API_KEY` | Fireworks service account key for receipt extraction (not the Nexus pass key) |
 | `FIREWORKS_VISION_MODEL` | `accounts/fireworks/models/glm-5p3-flash` |
 
-Hidden features: leave `TKB_ENABLE_WHATSAPP` and `TKB_ENABLE_PAY_STATEMENTS` unset. When they are not `"true"`, the Settings → WhatsApp section, the Meta and Resend webhooks, invoice email history and `/pay-statements` are hidden (404). Enabling them later also needs the four `META_*` variables and `RESEND_*` from `.env.example`, plus migrations `0006`–`0011`.
+Feature flags control availability; they are not a record of live test results. `TKB_ENABLE_WHATSAPP=true` enables WhatsApp Settings, the Meta/Resend webhooks and invoice-email history. `TKB_ENABLE_PAY_STATEMENTS=true` enables the pay-statement pages and PDF routes. Leave an unverified workflow hidden from the public demo until it can be completed reliably. The 20 December screenshot shows WhatsApp Settings enabled; pay-statement production status has not been confirmed. Configure the corresponding `META_*` and `RESEND_*` variables and apply the required migrations before testing.
 
 Meta WhatsApp Cloud API variables (server-only, Production):
 
@@ -108,7 +123,7 @@ Meta webhook callback URL for production: `https://teddy-k-books.vercel.app/api/
 
 Supabase Auth → URL Configuration: Site URL `https://teddy-k-books.vercel.app`; Redirect URLs must include `https://teddy-k-books.vercel.app/auth/callback`.
 
-Migrations required for production: `0001`–`0005` (already applied). `0006`–`0011` are only needed before enabling the hidden features (`0009` adds Meta message ids and delivery status tracking; `0010` replaces the Twilio message-id column with the single `provider_message_id` dedup column, keeping existing rows; `0011` is the safe repair if `0010` was already run or failed part-way).
+For a new database, apply migrations `0001`–`0011` in order. For an existing database where the original `0010` already removed the legacy columns, use the `0011` forward repair rather than rerunning older migration bodies. `0011` checks which legacy columns exist, preserves existing deduplication ids, and stops on unresolved null or duplicate ids rather than inventing values.
 
 Receipt uploads: Vercel caps function request/response bodies at 4.5 MB. The web uploader resizes photos in the browser (max 1800 px, JPEG) to 2.5 MB or less, so originals up to 10 MB work; the server action also rejects anything over 2.5 MB.
 
@@ -122,7 +137,21 @@ Calendar rules use checked official sources; a language model does not calculate
 
 The concept comes from my own internal bookkeeping workflow. No application code from an existing tool has been reused in this repository.
 
-The planning brief was drafted with Claude chat. Repository documentation and configuration were prepared with ChatGPT using the GitHub integration. Application development with Claude Code and Codex through Nexus is planned; verified sessions will be recorded in `NEXUS_LOG.md`. This repository setup is not claimed as Nexus usage.
+I developed the application with material AI assistance from Claude Code. Claude chat helped draft the brief; ChatGPT/Codex helped with documentation, configuration, review and troubleshooting through the GitHub integration.
+
+The build log records confirmed `nexus claude` sessions on 15–16 December for the application foundation, authentication, onboarding, compliance engine and interface. Recorded routing included DeepSeek V4.1 Flash and Kimi K3.1 Pro. Later entries covering receipt storage, WhatsApp, email, pay statements and migration repairs have unverified or unknown Nexus routing; I do not count those entries as verified Nexus usage. Runtime Fireworks receipt extraction is separate from Nexus coding usage.
+
+The latest logged application suite reports **226/226 tests passed**; the migration repair session separately reports **143/143 checks** against reconstructed in-memory database states. Those are historical session reports, not a new test run or proof of hosted integration success. See [NEXUS_LOG.md](NEXUS_LOG.md) for scope and limitations.
+
+Private submission evidence must come from my registered Nexus account: Analytics → Usage for build-week dates, total tokens and model names, plus Savings for the last seven days. Keep the Nexus Account ID visible and redact API keys, email addresses and billing details. A screenshot of a model status bar or account-wide token totals alone does not establish which project task ran in a particular session.
+
+## Submission access and demo
+
+The repository must be public for submission. Before changing visibility, scan all Git history and relevant refs for credentials and private data with redacted results; a current-file check is insufficient. No complete history scan is claimed by this README update.
+
+The demo uses fictional data and shows a real input through the deployed application. WhatsApp and pay-statement integrations are described as implemented but live-unverified until their complete runs are demonstrated. The video includes my own human narration.
+
+Official submission deadline: **21 December 2026, 04:59 UTC / 06:59 SAST**. See the [official rules](https://ultra-fast-buildathon.fireworks.ai/rules).
 
 ## Licence
 
