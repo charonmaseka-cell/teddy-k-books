@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { getExpectedTwilioSignature } from "twilio/lib/webhooks/webhooks";
 import {
   UNKNOWN_SENDER_REPLY,
   normalizePhoneE164,
@@ -15,7 +14,6 @@ import {
   formatReceiptSummary,
   type ReceiptDraftState,
 } from "./policy";
-import { isValidTwilioSignature } from "./signature";
 
 const NOW = "2026-12-18T12:00:00.000Z";
 
@@ -165,44 +163,6 @@ describe("receipt save, cancel and duplicates", () => {
     expect(text).toContain("$42.80");
     expect(text).toContain("SAVE R-014");
     expect(text).toContain("CANCEL R-014");
-  });
-});
-
-describe("Twilio webhook signatures", () => {
-  const authToken = "test-auth-token";
-  const url = "https://example.ngrok-free.app/api/webhooks/twilio/whatsapp";
-  const params = { MessageSid: "SM123", From: "whatsapp:+15125550100", Body: "HELP" };
-  const goodSignature = getExpectedTwilioSignature(authToken, url, params);
-
-  it("accepts a valid signature for the exact URL and params", () => {
-    expect(isValidTwilioSignature({ authToken, signature: goodSignature, url, params })).toBe(true);
-  });
-
-  it("rejects invalid, missing or tampered signatures", () => {
-    expect(isValidTwilioSignature({ authToken, signature: "bad", url, params })).toBe(false);
-    expect(isValidTwilioSignature({ authToken, signature: null, url, params })).toBe(false);
-    expect(isValidTwilioSignature({ authToken, signature: "", url, params })).toBe(false);
-    expect(
-      isValidTwilioSignature({
-        authToken,
-        signature: goodSignature,
-        url,
-        params: { ...params, Body: "SAVE R-014" },
-      }),
-    ).toBe(false);
-  });
-
-  it("rejects a signature made for a different URL or token", () => {
-    const otherUrl = "https://other.ngrok-free.app/api/webhooks/twilio/whatsapp";
-    expect(isValidTwilioSignature({ authToken, signature: goodSignature, url: otherUrl, params })).toBe(false);
-    expect(
-      isValidTwilioSignature({ authToken: "other-token", signature: goodSignature, url, params }),
-    ).toBe(false);
-  });
-
-  it("fails closed when the webhook URL or token is not configured", () => {
-    expect(isValidTwilioSignature({ authToken: undefined, signature: goodSignature, url, params })).toBe(false);
-    expect(isValidTwilioSignature({ authToken, signature: goodSignature, url: undefined, params })).toBe(false);
   });
 });
 

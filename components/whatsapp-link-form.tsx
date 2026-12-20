@@ -13,13 +13,7 @@ export type WhatsAppLinkInfo = {
   linkedAt: string;
 };
 
-export function WhatsAppLinkForm({
-  link,
-  sandboxNumber,
-}: {
-  link: WhatsAppLinkInfo | null;
-  sandboxNumber: string | null;
-}) {
+export function WhatsAppLinkForm({ link }: { link: WhatsAppLinkInfo | null }) {
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState<{ code: string; phone: string; expiresAt: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,8 +82,8 @@ export function WhatsAppLinkForm({
         </div>
       ) : (
         <p className="text-ink-muted">
-          No WhatsApp number is linked yet. Joining the Twilio sandbox alone does not link your
-          account — create a code here, then send it from your WhatsApp number.
+          No WhatsApp number is linked yet. Messaging the Teddy K Books WhatsApp number alone does
+          not link your account — create a code here, then send it from your WhatsApp number.
         </p>
       )}
 
@@ -120,7 +114,7 @@ export function WhatsAppLinkForm({
       {code && (
         <div role="status" className="rounded-md border border-amber bg-amber-soft/50 p-4">
           <p className="font-medium text-ink">
-            Send this from WhatsApp {code.phone} to {sandboxNumber ?? "the Twilio sandbox number"}:
+            Send this from WhatsApp {code.phone} to the Teddy K Books WhatsApp number:
           </p>
           <p className="mt-2 font-mono text-lg font-semibold text-teal">LINK {code.code}</p>
           <p className="mt-1 text-xs text-ink-muted">

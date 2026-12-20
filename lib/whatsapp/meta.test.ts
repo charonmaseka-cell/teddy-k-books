@@ -9,7 +9,6 @@ import {
   nextReplyStatus,
   parseMetaWebhook,
 } from "./meta-payload";
-import { selectWhatsAppProvider } from "./provider-select";
 
 describe("Meta webhook verification handshake", () => {
   const token = "test-verify-token";
@@ -172,6 +171,44 @@ describe("Meta webhook payload parsing", () => {
     });
   });
 
+  it("gives a repeated delivery of the same message the same dedup id", () => {
+    const payload = envelope({
+      metadata,
+      messages: [
+        {
+          from: "15125550100",
+          id: "wamid.DUP1",
+          timestamp: "1766000000",
+          type: "image",
+          image: { id: "MEDIA_9", mime_type: "image/png" },
+        },
+      ],
+    });
+    const first = parseMetaWebhook(payload);
+    const second = parseMetaWebhook(payload);
+    expect(first.messages[0]?.messageId).toBe("wamid.DUP1");
+    expect(second.messages[0]?.messageId).toBe(first.messages[0]?.messageId);
+    expect(second.messages[0]).toEqual(first.messages[0]);
+  });
+
+  it("handles image messages with a missing mime type without guessing", () => {
+    const parsed = parseMetaWebhook(
+      envelope({
+        metadata,
+        messages: [
+          {
+            from: "15125550100",
+            id: "wamid.IMG2",
+            timestamp: "1766000000",
+            type: "image",
+            image: { id: "MEDIA_3" },
+          },
+        ],
+      }),
+    );
+    expect(parsed.messages[0]?.media).toEqual([{ id: "MEDIA_3", contentType: "" }]);
+  });
+
   it("ignores other objects, other fields and malformed input", () => {
     expect(parseMetaWebhook(null)).toEqual({ messages: [], statuses: [] });
     expect(parseMetaWebhook({ object: "page", entry: [] })).toEqual({ messages: [], statuses: [] });
@@ -209,31 +246,3 @@ describe("Meta media URL allowlist", () => {
   });
 });
 
-describe("WhatsApp provider selection", () => {
-  it("keeps Twilio when it is configured and no provider is forced", () => {
-    expect(
-      selectWhatsAppProvider({ explicit: undefined, twilioConfigured: true, metaConfigured: true }),
-    ).toBe("twilio");
-    expect(
-      selectWhatsAppProvider({ explicit: "", twilioConfigured: false, metaConfigured: true }),
-    ).toBe("meta");
-  });
-
-  it("honours an explicit provider and fails closed when it is not configured", () => {
-    expect(
-      selectWhatsAppProvider({ explicit: "meta", twilioConfigured: true, metaConfigured: true }),
-    ).toBe("meta");
-    expect(
-      selectWhatsAppProvider({ explicit: "twilio", twilioConfigured: true, metaConfigured: true }),
-    ).toBe("twilio");
-    expect(
-      selectWhatsAppProvider({ explicit: "meta", twilioConfigured: true, metaConfigured: false }),
-    ).toBeNull();
-    expect(
-      selectWhatsAppProvider({ explicit: "twilio", twilioConfigured: false, metaConfigured: true }),
-    ).toBeNull();
-    expect(
-      selectWhatsAppProvider({ explicit: "other", twilioConfigured: false, metaConfigured: false }),
-    ).toBeNull();
-  });
-});

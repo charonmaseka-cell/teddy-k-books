@@ -1,6 +1,8 @@
 import "server-only";
-import { MAX_RECEIPT_BYTES } from "./limits";
 import { isMetaMediaUrl } from "./meta-payload";
+
+/** Largest receipt image accepted from WhatsApp media. */
+export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 
 /**
  * Meta WhatsApp Cloud API (Graph API) client. Server-only: the access token

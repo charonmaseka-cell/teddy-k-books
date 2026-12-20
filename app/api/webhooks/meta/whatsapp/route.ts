@@ -91,16 +91,14 @@ export async function POST(request: Request) {
       to: message.to,
       body: message.body,
       media: message.media.map((item) => ({ id: item.id, contentType: item.contentType })),
-      provider: "meta",
     };
 
-    // Unique meta_message_id: repeated deliveries insert nothing.
+    // Unique provider_message_id (Meta wamid): repeated deliveries insert nothing.
     const { data: inserted, error: insertError } = await admin
       .from("whatsapp_messages")
       .upsert(
         {
-          twilio_message_sid: null,
-          meta_message_id: message.messageId,
+          provider_message_id: message.messageId,
           provider: "meta",
           from_e164: message.from,
           to_e164: message.to || null,
@@ -108,7 +106,7 @@ export async function POST(request: Request) {
           num_media: message.media.length,
           status: "received",
         },
-        { onConflict: "meta_message_id", ignoreDuplicates: true },
+        { onConflict: "provider_message_id", ignoreDuplicates: true },
       )
       .select("id");
 

@@ -24,8 +24,7 @@ import {
   missingFields,
   type ReceiptDraftState,
 } from "./policy";
-import { downloadWhatsAppMedia, sendWhatsAppMessage } from "./provider";
-import type { WhatsAppProvider } from "./provider-select";
+import { downloadMetaMedia, sendMetaWhatsAppMessage } from "./meta";
 import {
   handleCancelEmailDraft,
   handleEmailInvoiceCommand,
@@ -34,10 +33,8 @@ import {
 import { handlePreparePayStatement, handleSendPayStatementDraft } from "@/lib/payroll/email";
 
 export interface InboundMedia {
-  /** Twilio media URL. Absent for Meta (which uses a media id). */
-  url?: string;
-  /** Meta media id. Absent for Twilio. */
-  id?: string;
+  /** Meta media id, downloaded with the access token. */
+  id: string;
   contentType: string;
 }
 
@@ -47,8 +44,6 @@ export interface InboundPayload {
   to: string;
   body: string;
   media: InboundMedia[];
-  /** Provider the message arrived on; replies and media downloads use it. */
-  provider?: WhatsAppProvider;
 }
 
 type DraftRow = {
@@ -199,11 +194,7 @@ async function handleReceiptPhoto(
   if (!media || !isImageType(media.contentType)) {
     return "Send a receipt photo (JPG, PNG, WEBP or GIF, up to 10 MB) to start a draft.";
   }
-  const download = await downloadWhatsAppMedia(
-    media,
-    payload.provider ?? "twilio",
-    isImageType,
-  );
+  const download = await downloadMetaMedia(media.id, isImageType);
   if (!download.ok) return `I couldn't use that photo: ${download.error}`;
 
   const fileHash = hashBytes(download.bytes);
@@ -525,7 +516,6 @@ export async function processInboundMessage(
   payload: InboundPayload,
   nowIso: string = new Date().toISOString(),
 ): Promise<void> {
-  const provider = payload.provider ?? "twilio";
   const finish = async (
     status: "done" | "ignored" | "failed",
     businessId: string | null,
@@ -541,7 +531,7 @@ export async function processInboundMessage(
       processed_at: new Date().toISOString(),
     };
     // Meta delivery statuses are tracked against the outbound reply id.
-    if (provider === "meta" && replyMessageId) {
+    if (replyMessageId) {
       update.reply_message_id = replyMessageId;
       update.reply_status = "sent";
     }
@@ -577,7 +567,7 @@ export async function processInboundMessage(
       }
     }
 
-    const sent = await sendWhatsAppMessage(payload.from, reply, provider);
+    const sent = await sendMetaWhatsAppMessage(payload.from, reply);
     if (!sent.ok) {
       await finish("failed", businessId, reply, `reply failed: ${sent.error}`.slice(0, 300));
       return;
