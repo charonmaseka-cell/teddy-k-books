@@ -136,8 +136,8 @@ export function HomeDashboard({
                 {invoices.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-6 text-sm text-ink-muted">
-                      No invoices yet. Customers, invoices and PDF download are
-                      the next step on the plan.
+                      No invoices yet. Use “New invoice” on the Invoices page to
+                      create one, record payments and download its PDF.
                     </td>
                   </tr>
                 ) : (

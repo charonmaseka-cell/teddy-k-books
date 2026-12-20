@@ -47,6 +47,34 @@ describe("pay-statement arithmetic", () => {
     }
   });
 
+  it("formats the demo example: 2000.00 gross less a 300.00 deduction is 1700.00 net", () => {
+    const result = computePayStatement({
+      employeeName: "Alex Demo",
+      employeeRef: "DEMO-001",
+      payPeriodStart: "2026-12-01",
+      payPeriodEnd: "2026-12-15",
+      paymentDate: "2026-12-18",
+      grossEarningsCents: 200000,
+      earnings: [],
+      hours: null,
+      hourlyRateCents: null,
+      deductions: [{ label: "Demo deduction", amountCents: 30000 }],
+      deductionsComplete: true,
+      ytd: null,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.statement.employeeName).toBe("Alex Demo");
+      expect(result.statement.employeeRef).toBe("DEMO-001");
+      expect(result.statement.grossEarningsCents).toBe(200000);
+      expect(result.statement.totalDeductionsCents).toBe(30000);
+      expect(result.statement.netCents).toBe(170000);
+      expect(result.statement.hours).toBeNull();
+      expect(result.statement.hourlyRateCents).toBeNull();
+      expect(result.statement.ytd).toBeNull();
+    }
+  });
+
   it("handles amounts that would drift with floating point", () => {
     const result = computePayStatement(
       input({
@@ -202,6 +230,7 @@ describe("pay-statement PDF", () => {
       hours: 80,
       hourlyRateCents: 2500,
       ytd: null,
+      status: "draft",
     };
     const document = createElement(PayStatementPdfDocument, {
       data,

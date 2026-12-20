@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { formatDate, formatMoney } from "@/lib/format";
-import { payStatementsEnabled } from "@/lib/features";
+import { payStatementEmailEnabled, payStatementsEnabled } from "@/lib/features";
 import { PAYROLL_DISCLAIMER } from "@/lib/payroll/statement";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -67,26 +67,33 @@ async function PayStatementContent({
     .maybeSingle();
   if (!statement) notFound();
 
+  // Email history is only loaded when pay-statement email is enabled, so the
+  // PDF-only flow works without the email tables being queried.
+  const showEmail = payStatementEmailEnabled();
   const [linesResult, draftsResult, sendsResult] = await Promise.all([
     supabase
       .from("pay_statement_lines")
       .select("kind, label, amount_cents, position")
       .eq("statement_id", statement.id)
       .order("position", { ascending: true }),
-    supabase
-      .from("email_drafts")
-      .select("ref, status, recipient_email, subject, body_text, created_at")
-      .eq("business_id", business.id)
-      .eq("kind", "pay_statement")
-      .eq("related_id", statement.id)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("outbound_emails")
-      .select("status, recipient_email, created_at, error")
-      .eq("business_id", business.id)
-      .eq("kind", "pay_statement")
-      .eq("related_id", statement.id)
-      .order("created_at", { ascending: false }),
+    showEmail
+      ? supabase
+          .from("email_drafts")
+          .select("ref, status, recipient_email, subject, body_text, created_at")
+          .eq("business_id", business.id)
+          .eq("kind", "pay_statement")
+          .eq("related_id", statement.id)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: null }),
+    showEmail
+      ? supabase
+          .from("outbound_emails")
+          .select("status, recipient_email, created_at, error")
+          .eq("business_id", business.id)
+          .eq("kind", "pay_statement")
+          .eq("related_id", statement.id)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: null }),
   ]);
 
   const employee = Array.isArray(statement.payroll_employees)
@@ -225,16 +232,19 @@ async function PayStatementContent({
 
       <p className="mt-4 rounded-md bg-amber-soft/60 p-3 text-sm text-ink">{PAYROLL_DISCLAIMER}</p>
       <p className="mt-1 text-xs text-ink-muted">
-        Generating or emailing a statement does not mark wages as paid and does not add an expense.
+        {showEmail
+          ? "Generating or emailing a statement does not mark wages as paid and does not add an expense."
+          : "Generating a statement does not mark wages as paid and does not add an expense."}
       </p>
 
+      {showEmail && (
       <section aria-labelledby="pay-email-heading" className="mt-8">
         <h2 id="pay-email-heading" className="font-display text-2xl font-semibold text-teal">
           Email this statement
         </h2>
         <p className="mt-1 text-sm text-ink-muted">
           Preparing a draft shows the exact PDF, employee recipient and message. Nothing is sent
-          until you approve that draft (here, or by replying SEND P-### on WhatsApp).
+          until you approve that draft.
         </p>
         {employee?.email ? (
           <form action={preparePayStatementEmail} className="mt-3">
@@ -329,6 +339,7 @@ async function PayStatementContent({
           </>
         )}
       </section>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { deliveryStatusForEvent } from "@/lib/email/approval";
 import { verifySvixSignature } from "@/lib/email/svix";
-import { payStatementsEnabled, whatsappEnabled } from "@/lib/features";
+import { payStatementEmailEnabled, whatsappEnabled } from "@/lib/features";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -9,7 +9,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * idempotent: the same event applied twice leaves the same status.
  */
 export async function POST(request: Request) {
-  if (!whatsappEnabled() && !payStatementsEnabled()) {
+  // Document email is only reachable when invoice email (WhatsApp flow) or
+  // pay-statement email is enabled; the PDF-only pay-statement flow stays hidden.
+  if (!whatsappEnabled() && !payStatementEmailEnabled()) {
     return new Response("Not found.", { status: 404 });
   }
   const secret = process.env.RESEND_WEBHOOK_SECRET?.trim();

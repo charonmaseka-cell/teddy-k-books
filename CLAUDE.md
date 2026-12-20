@@ -48,6 +48,13 @@ Deferred / out of MVP (do not build without asking):
 
 **Ask Charon before changing the scope.**
 
+### Feature switches (release configuration)
+
+- `lib/features.ts` enables a feature only when its server env var is exactly lowercase `true`.
+- `TKB_ENABLE_WHATSAPP` — Settings → WhatsApp, the Meta and Resend webhooks, invoice-email history. Off (`false`) for the recording/submission demo; WhatsApp is implemented but awaiting live end-to-end validation.
+- `TKB_ENABLE_PAY_STATEMENTS` — `/pay-statements` pages, creation, navigation and PDF download. Independent of WhatsApp; enable in Production only after the hosted tables (`payroll_employees`, `pay_statements`, `pay_statement_lines` from migration `0008`) and the hosted save → PDF check are confirmed.
+- `TKB_ENABLE_PAY_STATEMENT_EMAIL` — pay-statement email controls and their server actions. Default off: the pay-statement flow is PDF-only unless explicitly enabled. Invoice-email delivery stays under the WhatsApp flag.
+
 ### Hard rules
 
 - **No Teddy K Group private data, ever.** No real company names, registration or tax numbers, client names, invoices, amounts, bank details, emails or documents in code, seed data, tests, screenshots or the video. All demo data is invented (the demo business is the fictional "Maple & Main Bakery LLC").

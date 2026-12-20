@@ -11,9 +11,9 @@ Teddy K Books brings invoices, confirmed expenses and upcoming filing tasks into
 
 Built during 15–20 December 2026 and deployed at **[teddy-k-books.vercel.app](https://teddy-k-books.vercel.app)**.
 
-The application includes onboarding, a federal + Texas deadline calendar, customers, invoices with PDF downloads and payment recording, Fireworks receipt extraction with owner confirmation, duplicate warnings, expense editing, private receipt storage and a cash overview. Meta WhatsApp workflows and employer-supplied pay statements are implemented extensions, excluded from the live hackathon demo because their end-to-end production flows are not validated.
+The application includes onboarding, a federal + Texas deadline calendar, customers, invoices with PDF downloads and payment recording, Fireworks receipt extraction with owner confirmation, duplicate warnings, expense editing, private receipt storage and a cash overview. The web pay-statement generator (draft PDF download only) is a demo candidate, confirmed only after its hosted save → PDF check passes. Meta WhatsApp and document-email delivery are implemented but awaiting live end-to-end validation and are outside the live hackathon demo.
 
-**Final demo scope:** the web application. No new WhatsApp business number or account is required for the submission. Keep WhatsApp and pay-statement controls disabled in the public deployment; retain their implementation as the next integration pathway. The final review and recording sequence are in [docs/FINAL_REVIEW.md](docs/FINAL_REVIEW.md).
+**Final demo scope:** the core web application, plus web pay statements if the hosted save → PDF check passes before recording. WhatsApp is disabled for this demo (`TKB_ENABLE_WHATSAPP=false`); stop WhatsApp account, number, QR and onboarding work. Pay-statement email controls are disabled (`TKB_ENABLE_PAY_STATEMENT_EMAIL=false`), so the pay-statement flow is PDF-only. No new WhatsApp business number or account is required. The final review and recording sequence are in [docs/FINAL_REVIEW.md](docs/FINAL_REVIEW.md).
 
 ### Verification status — 20 December 2026
 
@@ -22,7 +22,7 @@ The application includes onboarding, a federal + Texas deadline calendar, custom
 | Hosted application and sign-in | Deployed application shown in the browser; Resend marked a Books sign-in email delivered; the owner reached Settings. | Repeat the complete judge-facing demo on the submitted deployment. |
 | Web receipt capture | Extraction, owner confirmation, dashboard update and duplicate warnings demonstrated in local-development screenshots. | Repeat this flow on the hosted deployment before describing it as production-verified. |
 | Meta WhatsApp | Meta dashboard showed the callback verified. Settings was visible and generated an expiring link code. | Successful inbound account linking, a receipt saved by WhatsApp, and an approved invoice email have not yet been demonstrated end to end. |
-| Pay statements | Generator, PDF and approval logic implemented; automated checks reported in the build log. | Hosted enablement and a live approved-email run have not been confirmed. |
+| Pay statements (web, PDF-only) | Pages, creation action and PDF route are independent of WhatsApp; email controls/actions are hidden and guarded by `TKB_ENABLE_PAY_STATEMENT_EMAIL` (default off). Arithmetic (2,000.00 − 300.00 = 1,700.00), PDF render, flag independence and disabled email actions are covered by local tests; local production probes show the routes require sign-in. | Hosted tables (`payroll_employees`, `pay_statements`, `pay_statement_lines` from migration `0008`) and the hosted save → PDF rehearsal have not been confirmed. Enable `TKB_ENABLE_PAY_STATEMENTS=true` only after that check passes; otherwise keep it `false` and leave pay statements out of the demo. |
 | Database repair | The owner reported running the new `0011` repair successfully in Supabase after the old `0010` rerun failed. | No independent hosted-schema inspection was completed in this documentation review. |
 
 A configured webhook or visible feature is not evidence that the whole workflow has passed. The demo should show confirmed runs and label any unverified integration explicitly. Historical implementation and test results are recorded in [NEXUS_LOG.md](NEXUS_LOG.md).
@@ -36,13 +36,13 @@ A configured webhook or visible feature is not evidence that the whole workflow 
 - File and transaction duplicate warnings.
 - Cash in, cash out, cash surplus, a tax set-aside estimate (currently a fixed 25% in the dashboard) and upcoming tasks.
 
-### Implemented extensions — excluded from the live demo
+### Implemented extensions (brief 4.6)
 
-Added 18 December 2026 (brief 4.6). The following describes the implemented design; it is not a claim of a successful live Meta or document-email run:
+Added 18 December 2026. The following describes the implemented design; it is not a claim of a successful live Meta or document-email run:
 
-- **WhatsApp receipt capture** through the Meta WhatsApp Cloud API. An owner links a number in Settings with an expiring, single-use code, sends a receipt photo, reviews the extracted draft (`R-014`), corrects fields with `CORRECT R-014 <field> <value>` and confirms with `SAVE R-014` or `CANCEL R-014`.
-- **Invoice email approval**: "Email invoice INV-0001 to Riverbend Cafe." prepares the PDF, recipient, subject and body as draft `I-014`; `SEND I-014` sends it once through Resend; `CANCEL I-014` discards it. Sending history appears on the invoice page.
-- **Pay statements**: a simple generator for employer-supplied figures (draft PDF, explicit deduction-completeness confirmation, document-specific email approval). It does not calculate withholding, run payroll, file returns or move wages.
+- **Pay statements (web, PDF-only demo candidate)**: Pay statements → New statement → fictional employee and employer-supplied figures → confirm the deduction list is complete → save draft → view statement → Download PDF. Shows gross earnings, supplied deductions and net pay; the draft PDF is labelled DRAFT and carries the employer-supplied-figures disclaimer. The app formats supplied figures and calculates net pay (gross earnings − employee deductions); it does not calculate tax withholding, process payroll, file returns or transfer wages. The flow is independent of WhatsApp. Email preparation/sending exists in code but is hidden and its server actions are guarded by `TKB_ENABLE_PAY_STATEMENT_EMAIL` (default off).
+- **WhatsApp receipt capture (implemented, awaiting live end-to-end validation; disabled for this demo)**: through the Meta WhatsApp Cloud API. An owner links a number in Settings with an expiring, single-use code, sends a receipt photo, reviews the extracted draft (`R-014`), corrects fields with `CORRECT R-014 <field> <value>` and confirms with `SAVE R-014` or `CANCEL R-014`.
+- **Document email approval (outside the live demo)**: "Email invoice INV-0001 to Riverbend Cafe." prepares the PDF, recipient, subject and body as draft `I-014`; `SEND I-014` sends it once through Resend; `CANCEL I-014` discards it. Pay-statement email drafts (`P-###`) use the same hash-bound approval. Sending history appears on the invoice page when WhatsApp is enabled.
 
 Texas is the initial state pack. Other state dates are entered by the owner. Payroll reminders provide partial coverage with the missing obligations listed explicitly. Filing, payroll calculations, bank feeds and advanced accounting are outside the initial release.
 
@@ -112,9 +112,21 @@ Required Vercel environment variables (Project → Settings → Environment Vari
 | `TKB_FIREWORKS_API_KEY` | Fireworks service account key for receipt extraction (not the Nexus pass key) |
 | `FIREWORKS_VISION_MODEL` | `accounts/fireworks/models/glm-5p3-flash` |
 
-**Final demo configuration:** set `TKB_ENABLE_WHATSAPP=false` and `TKB_ENABLE_PAY_STATEMENTS=false` in Vercel Production, then redeploy. This hides unfinished setup routes and document-email controls while leaving Supabase SMTP sign-in and the core web workflow available. Applying these production values must be confirmed separately; this documentation commit does not change Vercel settings.
+**Final demo configuration** (Vercel Production, then redeploy; values must be exactly lowercase):
 
-Feature flags control availability; they are not a record of live test results. `TKB_ENABLE_WHATSAPP=true` enables WhatsApp Settings, the Meta/Resend webhooks and invoice-email history. `TKB_ENABLE_PAY_STATEMENTS=true` enables the pay-statement pages and PDF routes. Leave an unverified workflow hidden from the public demo until it can be completed reliably. The 20 December screenshot shows WhatsApp Settings enabled; pay-statement production status has not been confirmed. Configure the corresponding `META_*` and `RESEND_*` variables and apply the required migrations before testing.
+```text
+TKB_ENABLE_WHATSAPP=false
+TKB_ENABLE_PAY_STATEMENTS=true
+TKB_ENABLE_PAY_STATEMENT_EMAIL=false
+```
+
+- `TKB_ENABLE_WHATSAPP=false` hides WhatsApp Settings, the Meta and Resend webhooks and invoice-email history (404). The integration code and migrations are retained; WhatsApp is described as implemented but awaiting live end-to-end validation.
+- `TKB_ENABLE_PAY_STATEMENT_EMAIL=false` (or unset) hides pay-statement email controls and blocks the email server actions; the pay-statement flow is PDF-only. Set it to `true` only when document email is being validated.
+- **Do not enable `TKB_ENABLE_PAY_STATEMENTS=true` in Production until the hosted database check and save → PDF rehearsal pass** (see below). Timebox: if the hosted save → PDF path is not verified by 01:00 SAST, set `TKB_ENABLE_PAY_STATEMENTS=false`, leave pay statements out of the demo, and keep the core web demo. Pay-statement pages, actions, navigation and PDF download do not depend on WhatsApp.
+
+**Database check before enabling pay statements:** migration `0008_pay_statements.sql` creates the three tables the pages need — `payroll_employees`, `pay_statements`, `pay_statement_lines` — with RLS policies and grants to `authenticated`/`service_role`. It depends on `businesses` (migration `0001`) and the `public.set_updated_at()` function (migration `0002`); grants follow the same rule as `0003`. In the Supabase Table Editor, look for `payroll_employees`, `pay_statements` and `pay_statement_lines`; in the SQL Editor, `select table_name from information_schema.tables where table_schema = 'public' and table_name in ('payroll_employees','pay_statements','pay_statement_lines');` should return three rows. The PDF-only flow does not query the email tables (`0007`). This session could not inspect the hosted database, so hosted migration status is unconfirmed.
+
+Feature flags control availability; they are not a record of live test results. Supabase SMTP sign-in is separate and stays enabled. After judging, disable the flags above (or remove them) and redeploy; see [docs/FINAL_REVIEW.md](docs/FINAL_REVIEW.md) for the Books-only configuration and cleanup.
 
 Meta WhatsApp Cloud API variables (server-only, Production):
 
@@ -149,15 +161,15 @@ I developed the application with material AI assistance from Claude Code. Claude
 
 The build log records confirmed `nexus claude` sessions on 15–16 December for the application foundation, authentication, onboarding, compliance engine and interface. Recorded routing included DeepSeek V4.1 Flash and Kimi K3.1 Pro. Later entries covering receipt storage, WhatsApp, email, pay statements and migration repairs have unverified or unknown Nexus routing; I do not count those entries as verified Nexus usage. Runtime Fireworks receipt extraction is separate from Nexus coding usage.
 
-The latest logged application suite reports **226/226 tests passed**; the migration repair session separately reports **143/143 checks** against reconstructed in-memory database states. Those are historical session reports, not a new test run or proof of hosted integration success. See [NEXUS_LOG.md](NEXUS_LOG.md) for scope and limitations.
+The latest logged application suite reports **237/237 tests passed** (release-readiness pass, 20 December: adds feature-flag independence, disabled pay-statement email action guards and the 2,000.00 − 300.00 = 1,700.00 demo arithmetic); the migration repair session separately reports **143/143 checks** against reconstructed in-memory database states. Those are local/reconstructed checks, not proof of hosted integration success. See [NEXUS_LOG.md](NEXUS_LOG.md) for scope and limitations.
 
 Private submission evidence must come from my registered Nexus account: Analytics → Usage for build-week dates, total tokens and model names, plus Savings for the last seven days. Keep the Nexus Account ID visible and redact API keys, email addresses and billing details. A screenshot of a model status bar or account-wide token totals alone does not establish which project task ran in a particular session.
 
 ## Submission access and demo
 
-The repository must be public for submission. A credential-pattern review covered all 45 commits reachable from the only listed ref, `refs/heads/main`, through `d4f3cd7`, and all 295 unique text-file versions. No credential matches requiring action were found; apparent assignment matches were empty `.env.example` fields. Six binary assets, unreachable history and local/untracked files were outside this scan. This was a pattern-based review, not a Gitleaks run or a guarantee that every possible secret format was detected. See [the final review](docs/FINAL_REVIEW.md) for scope.
+The repository must be public for submission. The final credential-pattern review scanned all reachable refs and commits plus tracked working-tree files; see [the final review](docs/FINAL_REVIEW.md) for exact scope and counts. No credential matches were found; six binary assets, unreachable history and local/untracked files were outside the scan. This was a pattern-based review, not a Gitleaks run or a guarantee that every possible secret format was detected.
 
-The demo uses fictional data and shows a real input through the deployed application. WhatsApp and pay-statement integrations are described as implemented but live-unverified until their complete runs are demonstrated. The video includes my own human narration.
+The demo uses fictional data and shows a real input through the deployed application. Web pay statements are a demo candidate, confirmed only after the hosted save → PDF check passes. WhatsApp and document-email delivery are described as implemented but live-unverified and remain outside the live demonstration. The video includes my own human narration.
 
 Official submission deadline: **21 December 2026, 04:59 UTC / 06:59 SAST**. See the [official rules](https://ultra-fast-buildathon.fireworks.ai/rules).
 

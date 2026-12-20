@@ -6,7 +6,7 @@ import { createPayStatement, type PayStatementFormState } from "@/app/(app)/pay-
 const inputClass =
   "w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20";
 
-export function PayStatementForm() {
+export function PayStatementForm({ showEmail = false }: { showEmail?: boolean }) {
   const [state, formAction, pending] = useActionState<PayStatementFormState, FormData>(
     createPayStatement,
     null,
@@ -23,12 +23,14 @@ export function PayStatementForm() {
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Employee reference
-            <input name="employee_ref" required placeholder="e.g. EMP-02" className={inputClass} />
+            <input name="employee_ref" required placeholder="e.g. DEMO-001" className={inputClass} />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            Employee email (for sending)
-            <input name="employee_email" type="email" className={inputClass} />
-          </label>
+          {showEmail && (
+            <label className="flex flex-col gap-1.5 text-sm font-medium">
+              Employee email (optional, for sending)
+              <input name="employee_email" type="email" className={inputClass} />
+            </label>
+          )}
         </div>
       </fieldset>
 
@@ -55,7 +57,7 @@ export function PayStatementForm() {
         <div className="mt-2 grid gap-4 sm:grid-cols-3">
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Gross earnings (USD)
-            <input name="gross" inputMode="decimal" required placeholder="2500.00" className={inputClass} />
+            <input name="gross" inputMode="decimal" required placeholder="2000.00" className={inputClass} />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             Hours (optional)
@@ -71,7 +73,7 @@ export function PayStatementForm() {
           <textarea
             name="earnings_text"
             rows={3}
-            placeholder={"Regular hours | 2000.00\nOvertime | 500.00"}
+            placeholder={"Regular pay | 2000.00"}
             className={inputClass}
           />
         </label>
@@ -84,7 +86,7 @@ export function PayStatementForm() {
           <textarea
             name="deductions_text"
             rows={4}
-            placeholder={"Federal income tax | 220.00\nSocial Security | 155.00\nMedicare | 36.25"}
+            placeholder={"Demo deduction | 300.00"}
             className={inputClass}
           />
         </label>

@@ -87,6 +87,7 @@ export async function renderPayStatementPdfForBusiness(
     hourlyRateCents:
       statement.hourly_rate_cents === null ? null : Number(statement.hourly_rate_cents),
     ytd,
+    status: statement.status as string,
   };
 
   const document = createElement(PayStatementPdfDocument, {

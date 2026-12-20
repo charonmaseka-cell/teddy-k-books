@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { payStatementsEnabled } from "@/lib/features";
+import { payStatementEmailEnabled, payStatementsEnabled } from "@/lib/features";
 import { buildPayStatementEmail, computePayStatement, parsePayLines } from "@/lib/payroll/statement";
 import { handleSendPayStatementDraft } from "@/lib/payroll/email";
 import { renderPayStatementPdfForBusiness } from "@/lib/payroll/pdf-service";
@@ -49,7 +49,10 @@ export async function createPayStatement(
 
   const employeeName = String(formData.get("employee_name") ?? "").trim();
   const employeeRef = String(formData.get("employee_ref") ?? "").trim();
-  const employeeEmail = String(formData.get("employee_email") ?? "").trim();
+  // The email field only exists when pay-statement email is enabled (PDF-only otherwise).
+  const employeeEmail = payStatementEmailEnabled()
+    ? String(formData.get("employee_email") ?? "").trim()
+    : "";
 
   const earningsParsed = parsePayLines(String(formData.get("earnings_text") ?? ""));
   const deductionsParsed = parsePayLines(String(formData.get("deductions_text") ?? ""));
@@ -210,6 +213,7 @@ export async function createPayStatement(
 
 /** Web: prepare email draft P-### for a saved statement (nothing sent yet). */
 export async function preparePayStatementEmail(formData: FormData): Promise<void> {
+  if (!payStatementEmailEnabled()) notFound();
   const businessId = await getOwnedBusiness();
   const statementId = String(formData.get("statement_id") ?? "");
   const back = `/pay-statements/${statementId}`;
@@ -253,6 +257,7 @@ export async function preparePayStatementEmail(formData: FormData): Promise<void
 
 /** Web: approve the exact draft and send it once (same rules as SEND P-###). */
 export async function approveAndSendPayStatementEmail(formData: FormData): Promise<void> {
+  if (!payStatementEmailEnabled()) notFound();
   const businessId = await getOwnedBusiness();
   const statementId = String(formData.get("statement_id") ?? "");
   const ref = String(formData.get("ref") ?? "");
@@ -265,6 +270,7 @@ export async function approveAndSendPayStatementEmail(formData: FormData): Promi
 
 /** Web: cancel a draft that has not been sent. */
 export async function cancelPayStatementEmail(formData: FormData): Promise<void> {
+  if (!payStatementEmailEnabled()) notFound();
   const businessId = await getOwnedBusiness();
   const statementId = String(formData.get("statement_id") ?? "");
   const ref = String(formData.get("ref") ?? "");

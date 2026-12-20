@@ -21,6 +21,7 @@ export interface PayStatementPdfData {
   hours: number | null;
   hourlyRateCents: number | null;
   ytd: { grossCents: number; deductionsCents: number; netCents: number } | null;
+  status: string;
 }
 
 const styles = StyleSheet.create({
@@ -28,6 +29,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", justifyContent: "space-between", marginBottom: 18 },
   businessName: { fontSize: 18, fontFamily: "Helvetica-Bold", color: "#0D4042" },
   title: { fontSize: 16, fontFamily: "Helvetica-Bold", color: "#0D4042", textAlign: "right" },
+  draftLabel: { marginTop: 4, fontSize: 10, fontFamily: "Helvetica-Bold", color: "#8A5A00", textAlign: "right" },
   muted: { color: "#5A6666", fontSize: 10 },
   sectionTitle: {
     fontSize: 9,
@@ -77,6 +79,9 @@ export function PayStatementPdfDocument({ data }: { data: PayStatementPdfData })
           <View>
             <Text style={styles.title}>Pay statement</Text>
             <Text style={styles.muted}>Ref {data.ref}</Text>
+            {data.status === "draft" && (
+              <Text style={styles.draftLabel}>DRAFT — employer-supplied figures</Text>
+            )}
           </View>
         </View>
 
