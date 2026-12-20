@@ -1,12 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { PayStatementForm } from "@/components/pay-statement-form";
 import { payStatementEmailEnabled, payStatementsEnabled } from "@/lib/features";
 import { PAYROLL_DISCLAIMER } from "@/lib/payroll/statement";
 
 export const metadata = { title: "New pay statement · Teddy K Books" };
 
-export default function NewPayStatementPage() {
+/**
+ * The feature flags are read per request after `connection()`, so a build made
+ * with the flag off cannot bake a static 404 for this page.
+ */
+async function NewPayStatementContent() {
+  await connection();
   if (!payStatementsEnabled()) notFound();
   const showEmail = payStatementEmailEnabled();
   return (
@@ -23,5 +30,15 @@ export default function NewPayStatementPage() {
       <p className="mt-2 rounded-md bg-amber-soft/60 p-3 text-sm text-ink">{PAYROLL_DISCLAIMER}</p>
       <PayStatementForm showEmail={showEmail} />
     </div>
+  );
+}
+
+export default function NewPayStatementPage() {
+  return (
+    <Suspense
+      fallback={<div className="rounded-lg bg-mint p-6 text-sm text-teal">Loading new pay statement…</div>}
+    >
+      <NewPayStatementContent />
+    </Suspense>
   );
 }

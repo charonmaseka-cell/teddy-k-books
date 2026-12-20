@@ -187,6 +187,28 @@ Model option: Nexus Auto (open + closed models)
 - Scope and limits: this is aggregate account usage for those dates. The dashboard view did not attribute models or tokens to individual sessions, so no per-session routing, timings or spend are added and earlier entries are not reclassified; unknown per-session routing remains unknown.
 - Documentation update only; no code or tests changed. Raw screenshots and account details beyond the account identifier stay outside the repository.
 
+## 2026-12-21 (SAST) — production pay-statement 404 investigation and prerender fix
+
+- Date and timezone: 2026-12-21, SAST (early morning).
+- Tool and verified Nexus connection: Claude Code in a normal coding session. `nexus status` reported signed in (account `charonmaseka-711n39h`), Claude Code harness on, stored key present; no Nexus model routing was used or observed, so routing, timings and spend are unknown. This entry is not Nexus usage evidence.
+- Sync: working tree clean at `88c8910` (equal to `origin/main`); no uncommitted work was overwritten.
+- Problem: the owner reported that signed-in `https://teddy-k-books.vercel.app/pay-statements` returned 404.
+- Production probes (anonymous, 21 December 00:25–01:30 SAST):
+  - `/pay-statements` → 200 with a streamed `NEXT_REDIRECT` to `/login` (flag read at runtime and on).
+  - `/pay-statements/new` → cached static 404 (`NEXT_HTTP_ERROR_FALLBACK;404`, `X-Nextjs-Prerender: 1`, `X-Vercel-Cache: HIT`).
+  - `/api/webhooks/resend` POST → 404 and `/api/webhooks/meta/whatsapp` GET → 404 (the deployed build includes the release-readiness gating from `b97a552` or later).
+  - Conclusion: the live deployment was built without `TKB_ENABLE_PAY_STATEMENTS=true` at build time, so the prerendered `/pay-statements/new` page baked a 404 and the prerendered sidebar baked no “Pay statements” item.
+- Root cause (application): with `cacheComponents: true`, `app/(app)/pay-statements/new/page.tsx` and `app/(app)/layout.tsx` read the feature flags synchronously outside `connection()`, so both were prerendered with the build-time flag value.
+- Fix: `new/page.tsx` now checks the flags inside an async content component after `await connection()` (wrapped in `<Suspense>`); `app/(app)/layout.tsx` renders the shell from an async `AppShellWithFlags` component that awaits `connection()` before reading `payStatementsEnabled()`. The flags stay explicit and default off.
+- Checks run and results:
+  - `npm run lint` — clean. `npx tsc --noEmit` — clean. `npm test` — 237/237 passed (15 files).
+  - `npm run build` with `TKB_ENABLE_PAY_STATEMENTS=false TKB_ENABLE_WHATSAPP=false TKB_ENABLE_PAY_STATEMENT_EMAIL=false` — succeeded; `/pay-statements/new` now builds as Partial Prerender instead of a static route.
+  - Local production server from that flags-off build, started with `TKB_ENABLE_PAY_STATEMENTS=true`: `/pay-statements`, `/pay-statements/new` and `/pay-statements/[id]` stream the `/login` redirect (no baked 404), `/pay-statements/[id]/pdf` returns 307 to `/login`, and the streamed sidebar contains the `/pay-statements` link.
+  - Same build started with `TKB_ENABLE_PAY_STATEMENTS=false`: `/pay-statements` and `/pay-statements/new` stream the not-found fallback and the sidebar omits the link.
+  - Normal `npm run build` with the local demo flags — succeeded.
+- Hosted database prerequisites: a read-only REST probe with the anon key returned `401` / `42501 permission denied` for `payroll_employees`, `pay_statements` and `pay_statement_lines` — the three tables from `0008` exist and carry no `anon` grant. A service-role probe was blocked by the session's auto-mode permission classifier and was not worked around, so hosted RLS policy and `authenticated`/`service_role` grant state was not directly inspected. Local `.env.local` has `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` set (names only checked, no values printed); Vercel environment values could not be read.
+- Not verified here: Vercel project settings, the three Production flag values, the deployed commit SHA and redeployment — no Vercel CLI is installed, no Vercel token or CLI config exists in this environment and the Chrome extension tools are not available in this session. The authenticated production create → save → PDF flow was therefore not run (no sign-in session). The feature is not reported as live on production until the owner sets the flags and redeploys.
+
 ## Build session record
 
 Add an entry after each actual Nexus session:

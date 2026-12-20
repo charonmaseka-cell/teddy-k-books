@@ -80,20 +80,14 @@ function BarSkeleton({ className }: { className: string }) {
   );
 }
 
-/** Signed-in app shell: teal sidebar, cream page, serif display headings. */
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+/**
+ * Reads the feature flags per request after `connection()`, so a build made
+ * with a flag off cannot bake a sidebar without that navigation item.
+ */
+async function AppShellWithFlags({ children }: { children: React.ReactNode }) {
+  await connection();
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-1 flex-col lg:flex-row">
-          <div className="w-full bg-teal lg:min-h-screen lg:w-64" />
-          <div className="flex-1 px-6 py-8 lg:px-10 lg:py-10">
-            <div className="rounded-lg bg-mint p-6 text-sm text-teal">Loading…</div>
-          </div>
-        </div>
-      }
-    >
-      <AppShell
+    <AppShell
       showPayStatements={payStatementsEnabled()}
       businessSlot={
         <Suspense
@@ -121,6 +115,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     >
       {children}
     </AppShell>
+  );
+}
+
+/** Signed-in app shell: teal sidebar, cream page, serif display headings. */
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-1 flex-col lg:flex-row">
+          <div className="w-full bg-teal lg:min-h-screen lg:w-64" />
+          <div className="flex-1 px-6 py-8 lg:px-10 lg:py-10">
+            <div className="rounded-lg bg-mint p-6 text-sm text-teal">Loading…</div>
+          </div>
+        </div>
+      }
+    >
+      <AppShellWithFlags>{children}</AppShellWithFlags>
     </Suspense>
   );
 }
