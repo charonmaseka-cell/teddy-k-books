@@ -211,6 +211,25 @@ Model option: Nexus Auto (open + closed models)
 - Conclusion: the live deployment now contains the independent web pay-statement code (`70eff82`), but `TKB_ENABLE_PAY_STATEMENTS` is not `"true"` in the Vercel Production runtime environment (the other two flags cannot be read from outside; WhatsApp and Resend webhooks return 404, consistent with `TKB_ENABLE_WHATSAPP=false` and `TKB_ENABLE_PAY_STATEMENT_EMAIL=false`).
 - Not verified here: Vercel project settings, the three Production flag values and the exact deployed commit SHA — no Vercel CLI is installed, no Vercel token or CLI config exists in this environment and the Chrome extension tools are not available in this session. The authenticated production create → save → PDF flow was therefore not run (no sign-in session). The feature is not reported as live on production until the owner sets the flags and redeploys.
 
+## 2026-12-21 (SAST) — Home dashboard visual refresh
+
+- Date and timezone: 2026-12-21, SAST.
+- Tool and verified Nexus connection: Claude Code in a normal coding session. `nexus status` reported signed in (account `charonmaseka-711n39h`), Claude Code harness on, stored key present; no Nexus model routing was used or observed, so routing, timings and spend are unknown. This entry is not Nexus usage evidence.
+- Sync: working tree clean at `4179a62` before editing.
+- Work completed (Home dashboard only — `components/home-dashboard.tsx`):
+  - Home-scoped palette using arbitrary Tailwind values, no global token changes: background `#F3F7F0`, cards `#FCFDF9`, main green `#174A38`, sage `#DFEBDD`, borders `#DCE5DA`, text `#17352B`. The wrapper bleeds over the shell's main padding (`-mx`/`-my` + matching padding) so the pale ivory background fills the Home area only.
+  - Compact “Your books, at a glance” heading with Capture receipt and New invoice kept beside it.
+  - Cash strip replaced by three cards: Cash in (warm white), Cash out (warm white), Cash surplus (deep green with large white figures). Values still come from `computeCashSurplus`/`suggestSetAside`; negative signs come from the existing `formatMoney`.
+  - Tax set-aside estimate moved into a compact sage-tinted strip below the cards; zero floor, explanatory message and disclaimer unchanged.
+  - Desktop two-column layout: wider “Recent invoices” card (invoice #, customer, date, amount, status pill; invoice numbers now link to the existing `/invoices/[id]` detail page) and narrower “Deadlines” card separating Overdue and Coming up, with official source links, checked dates, CPA/payroll notes, due pills and the “View calendar” link. Same `generateObligations`/`splitDeadlines` data from `app/(app)/dashboard/page.tsx` (page unchanged).
+  - Receipt capture slide-over unchanged: same button, ref, focus return and `ReceiptCapturePanel` mount; the panel is rendered outside the Home background wrapper.
+  - Mobile: sections stack; the invoices table scrolls inside its own card (`overflow-x-auto`, card `min-w-0`); due pills stay compact (`self-start`); long amounts wrap.
+- Checks run and results:
+  - `npm run lint` — clean. `npx tsc --noEmit` — clean. `npm test` — 237/237 passed (15 files). `npm run build` — succeeded.
+  - Temporary SSR smoke check (deleted before commit, not part of the suite): rendered `HomeDashboard` with React server rendering and asserted the heading, buttons, three cash cards, tax strip, invoice rows/links/pills, overdue and coming-up deadlines, source/checked labels, disclaimer and that a negative surplus renders `-$250.50` with a `$0.00` set-aside and empty states.
+  - Static preview of the rendered component with the built CSS in headless Chrome: desktop 1366 px screenshot shows the three cards, strip and two-column layout with the ivory background filling the viewport; narrow 500 px screenshot shows stacked sections and compact due pills; `document.scrollWidth == clientWidth` at the narrowest headless width (489 px), i.e. no page-wide horizontal overflow. Headless Chrome enforces a ~500 px minimum window width, so a true 390 px screenshot was not taken.
+- Not verified here: signed-in production Home (no sign-in session or browser-extension tools in this session), live receipt upload/extraction against Fireworks, and the hosted invoice detail pages. Anonymous production probes after deploy are recorded separately if run.
+
 ## Build session record
 
 Add an entry after each actual Nexus session:

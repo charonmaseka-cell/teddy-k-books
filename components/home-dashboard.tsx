@@ -27,6 +27,12 @@ export type HomeDeadline = {
   notes: string[];
 };
 
+/**
+ * Home dashboard. Colours below are scoped to this component only (pale
+ * green-tinted ivory #F3F7F0, warm white cards #FCFDF9, deep green #174A38,
+ * sage #DFEBDD, borders #DCE5DA, main text #17352B); the rest of the app keeps
+ * its own design tokens.
+ */
 export function HomeDashboard({
   cashIn,
   cashOut,
@@ -55,193 +61,239 @@ export function HomeDashboard({
   const setAsideNote = setAsideMessage(cashSurplus);
 
   return (
-    <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="font-display text-4xl font-semibold text-teal">
-              Your books, at a glance
-            </h1>
-            <p className="mt-1 text-[15px] text-ink-muted">
-              A clear view of your cash and what comes next.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <button
-              ref={captureButtonRef}
-              type="button"
-              onClick={() => setShowReceiptPanel(true)}
-              aria-haspopup="dialog"
-              aria-expanded={showReceiptPanel}
-              className="inline-flex items-center gap-2 rounded-lg bg-teal px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-dark"
+    <>
+      <div className="-mx-6 -my-8 min-h-screen bg-[#F3F7F0] px-6 py-8 text-[#17352B] lg:-mx-10 lg:-my-10 lg:px-10 lg:py-10">
+        <div className="mx-auto w-full max-w-6xl">
+          <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+            <div className="min-w-0">
+              <h1 className="font-display text-3xl font-semibold text-[#174A38] sm:text-4xl">
+                Your books, at a glance
+              </h1>
+              <p className="mt-1 text-[15px] text-[#17352B]/70">
+                A clear view of your cash and what comes next.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button
+                ref={captureButtonRef}
+                type="button"
+                onClick={() => setShowReceiptPanel(true)}
+                aria-haspopup="dialog"
+                aria-expanded={showReceiptPanel}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#174A38] px-4 py-2.5 text-sm font-medium text-white shadow-[0_1px_2px_rgba(23,74,56,0.25)] transition-colors hover:bg-[#123A2C]"
+              >
+                <CameraIcon className="h-5 w-5" />
+                Capture receipt
+              </button>
+              <Link
+                href="/invoices/new"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#DCE5DA] bg-[#FCFDF9] px-4 py-2.5 text-sm font-medium text-[#174A38] shadow-[0_1px_2px_rgba(23,53,43,0.05)] transition-colors hover:bg-[#DFEBDD]"
+              >
+                <PlusIcon className="h-5 w-5" />
+                New invoice
+              </Link>
+            </div>
+          </header>
+
+          <section aria-label="Cash overview" className="mt-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <CashCard label="Cash in" amount={cashIn} />
+              <CashCard label="Cash out" amount={cashOut} />
+              <CashCard label="Cash surplus" amount={cashSurplus} emphasis />
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[#DCE5DA] bg-[#DFEBDD]/60 px-5 py-4">
+              <p className="text-sm font-medium text-[#174A38]">
+                Tax set-aside estimate · {setAsideRate}% ·{" "}
+                <strong className="font-semibold tabular-nums">
+                  {formatMoney(setAside)}
+                </strong>
+              </p>
+              {setAsideNote && (
+                <p className="mt-1 text-sm text-[#17352B]">{setAsideNote}</p>
+              )}
+              <p className="mt-1 text-xs text-[#17352B]/65">
+                The tax set-aside is your own percentage of cash surplus — an
+                estimate, not tax advice. Cash surplus is not profit.
+              </p>
+            </div>
+          </section>
+
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+            <section
+              aria-labelledby="invoices-heading"
+              className="min-w-0 rounded-xl border border-[#DCE5DA] bg-[#FCFDF9] p-5 shadow-[0_1px_2px_rgba(23,53,43,0.05)] sm:p-6 lg:col-span-7"
             >
-              <CameraIcon className="h-5 w-5" />
-              Capture receipt
-            </button>
-            <Link
-              href="/invoices/new"
-              className="inline-flex items-center gap-2 rounded-lg border border-teal px-4 py-2.5 text-sm font-medium text-teal hover:bg-mint"
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2
+                  id="invoices-heading"
+                  className="font-display text-2xl font-semibold text-[#174A38]"
+                >
+                  Recent invoices
+                </h2>
+                <Link
+                  href="/invoices"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-[#174A38] hover:underline"
+                >
+                  View all invoices
+                  <ArrowRightIcon className="h-4 w-4" />
+                </Link>
+              </div>
+
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[460px] border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-[#DCE5DA] text-left text-xs font-semibold uppercase tracking-wide text-[#17352B]/60">
+                      <Th>Invoice #</Th>
+                      <Th>Customer</Th>
+                      <Th>Date</Th>
+                      <Th className="text-right">Amount</Th>
+                      <Th>Status</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoices.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-6 text-sm text-[#17352B]/65">
+                          No invoices yet. Use “New invoice” on the Invoices page
+                          to create one, record payments and download its PDF.
+                        </td>
+                      </tr>
+                    ) : (
+                      invoices.map((invoice) => (
+                        <tr
+                          key={invoice.id}
+                          className="border-b border-[#DCE5DA]/70 last:border-b-0"
+                        >
+                          <Td>
+                            <Link
+                              href={`/invoices/${invoice.id}`}
+                              className="font-medium text-[#174A38] hover:underline"
+                            >
+                              {invoice.number}
+                            </Link>
+                          </Td>
+                          <Td>{invoice.customer}</Td>
+                          <Td className="whitespace-nowrap">
+                            {formatDate(invoice.date)}
+                          </Td>
+                          <Td className="whitespace-nowrap text-right tabular-nums">
+                            {formatMoney(invoice.amount)}
+                          </Td>
+                          <Td>
+                            <InvoiceStatusPill status={invoice.status} />
+                          </Td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section
+              aria-labelledby="deadlines-heading"
+              className="min-w-0 rounded-xl border border-[#DCE5DA] bg-[#FCFDF9] p-5 shadow-[0_1px_2px_rgba(23,53,43,0.05)] sm:p-6 lg:col-span-5"
             >
-              <PlusIcon className="h-5 w-5" />
-              New invoice
-            </Link>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2
+                  id="deadlines-heading"
+                  className="font-display text-2xl font-semibold text-[#174A38]"
+                >
+                  Deadlines
+                </h2>
+                <Link
+                  href="/calendar"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-[#174A38] hover:underline"
+                >
+                  View calendar
+                  <ArrowRightIcon className="h-4 w-4" />
+                </Link>
+              </div>
+
+              <div
+                role="group"
+                aria-labelledby="home-overdue-heading"
+                className="mt-4"
+              >
+                <h3
+                  id="home-overdue-heading"
+                  className="text-xs font-semibold uppercase tracking-wide text-[#17352B]/60"
+                >
+                  Overdue
+                </h3>
+                <p className="mt-1 text-xs text-[#17352B]/60">
+                  Past due, not ticked off, from the last 30 days.
+                </p>
+                {overdue.length === 0 ? (
+                  <p className="py-3 text-sm text-[#17352B]/65">
+                    Nothing overdue.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col">
+                    {overdue.map((deadline) => (
+                      <DeadlineItem key={deadline.id} deadline={deadline} />
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div
+                role="group"
+                aria-labelledby="home-coming-up-heading"
+                className="mt-5 border-t border-[#DCE5DA] pt-4"
+              >
+                <h3
+                  id="home-coming-up-heading"
+                  className="text-xs font-semibold uppercase tracking-wide text-[#17352B]/60"
+                >
+                  Coming up
+                </h3>
+                <p className="mt-1 text-xs text-[#17352B]/60">
+                  Due today or later.
+                </p>
+                {deadlines.length === 0 ? (
+                  <p className="py-3 text-sm text-[#17352B]/65">
+                    No deadlines in the next 12 months for your profile yet.
+                    Check the calendar for the full list.
+                  </p>
+                ) : (
+                  <ul className="flex flex-col">
+                    {deadlines.map((deadline) => (
+                      <DeadlineItem key={deadline.id} deadline={deadline} />
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <p className="mt-4 border-t border-[#DCE5DA] pt-4 text-xs text-[#17352B]/60">
+                Check with the IRS, the Texas Comptroller or your CPA. Teddy K
+                Books reminds you of deadlines; it does not give tax advice.
+              </p>
+            </section>
           </div>
         </div>
-
-        <section aria-label="Cash overview" className="mt-6">
-          <div className="grid grid-cols-1 gap-5 rounded-lg bg-mint px-6 py-5 sm:grid-cols-3 sm:gap-0">
-            <CashFigure label="Cash in" amount={cashIn} />
-            <CashFigure label="Cash out" amount={cashOut} bordered />
-            <CashFigure label="Cash surplus" amount={cashSurplus} bordered />
-          </div>
-          <p className="mt-3 text-sm text-ink">
-            Tax set-aside estimate · {setAsideRate}% ·{" "}
-            <strong>{formatMoney(setAside)}</strong>
-          </p>
-          {setAsideNote && <p className="mt-1 text-sm text-ink">{setAsideNote}</p>}
-          <p className="mt-1 text-xs text-ink-muted">
-            The tax set-aside is your own percentage of cash surplus — an
-            estimate, not tax advice. Cash surplus is not profit.
-          </p>
-        </section>
-
-        <section aria-labelledby="invoices-heading" className="mt-8">
-          <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3">
-            <h2
-              id="invoices-heading"
-              className="font-display text-2xl font-semibold text-teal"
-            >
-              Invoices
-            </h2>
-            <Link
-              href="/invoices"
-              className="inline-flex items-center gap-2 text-sm font-medium text-teal hover:underline"
-            >
-              View all invoices
-              <ArrowRightIcon className="h-4 w-4" />
-            </Link>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] border-collapse text-sm">
-              <thead>
-                <tr className="bg-mint text-left text-teal">
-                  <Th>Invoice #</Th>
-                  <Th>Customer</Th>
-                  <Th>Date</Th>
-                  <Th className="text-right">Amount</Th>
-                  <Th>Status</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-6 text-sm text-ink-muted">
-                      No invoices yet. Use “New invoice” on the Invoices page to
-                      create one, record payments and download its PDF.
-                    </td>
-                  </tr>
-                ) : (
-                  invoices.map((invoice) => (
-                    <tr key={invoice.id} className="border-b border-line">
-                      <Td>{invoice.number}</Td>
-                      <Td>{invoice.customer}</Td>
-                      <Td>{formatDate(invoice.date)}</Td>
-                      <Td className="text-right tabular-nums">
-                        {formatMoney(invoice.amount)}
-                      </Td>
-                      <Td>
-                        <InvoiceStatusPill status={invoice.status} />
-                      </Td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section aria-labelledby="coming-up-heading" className="mt-8">
-          <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3">
-            <h2
-              id="coming-up-heading"
-              className="font-display text-2xl font-semibold text-teal"
-            >
-              Coming up
-            </h2>
-            <Link
-              href="/calendar"
-              className="inline-flex items-center gap-2 text-sm font-medium text-teal hover:underline"
-            >
-              View calendar
-              <ArrowRightIcon className="h-4 w-4" />
-            </Link>
-          </div>
-          <div role="group" aria-labelledby="home-overdue-heading" className="mt-4">
-            <h3
-              id="home-overdue-heading"
-              className="text-sm font-semibold uppercase tracking-wide text-ink"
-            >
-              Overdue
-            </h3>
-            <p className="mt-1 text-xs text-ink-muted">
-              Past due, not ticked off, from the last 30 days.
-            </p>
-            {overdue.length === 0 ? (
-              <p className="px-1 py-4 text-sm text-ink-muted">Nothing overdue.</p>
-            ) : (
-              <ul className="flex flex-col">
-                {overdue.map((deadline) => (
-                  <DeadlineItem key={deadline.id} deadline={deadline} />
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div role="group" aria-labelledby="home-coming-up-heading" className="mt-6">
-            <h3
-              id="home-coming-up-heading"
-              className="text-sm font-semibold uppercase tracking-wide text-ink"
-            >
-              Coming up
-            </h3>
-            <p className="mt-1 text-xs text-ink-muted">Due today or later.</p>
-            {deadlines.length === 0 ? (
-              <p className="px-1 py-4 text-sm text-ink-muted">
-                No deadlines in the next 12 months for your profile yet. Check the
-                calendar for the full list.
-              </p>
-            ) : (
-              <ul className="flex flex-col">
-                {deadlines.map((deadline) => (
-                  <DeadlineItem key={deadline.id} deadline={deadline} />
-                ))}
-              </ul>
-            )}
-          </div>
-          <p className="mt-3 text-xs text-ink-muted">
-            Check with the IRS, the Texas Comptroller or your CPA. Teddy K Books
-            reminds you of deadlines; it does not give tax advice.
-          </p>
-        </section>
       </div>
 
       {showReceiptPanel && <ReceiptCapturePanel onClose={closeReceiptPanel} />}
-    </div>
+    </>
   );
 }
 
 function DeadlineItem({ deadline }: { deadline: HomeDeadline }) {
   return (
-    <li className="flex flex-col gap-2 border-b border-line py-4 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <p className="text-[15px] font-semibold text-ink">{deadline.title}</p>
-        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+    <li className="flex flex-col gap-2 border-b border-[#DCE5DA]/70 py-3.5 last:border-b-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      <div className="min-w-0">
+        <p className="text-[15px] font-semibold text-[#17352B]">
+          {deadline.title}
+        </p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#17352B]/65">
           {deadline.sourceUrl && (
             <a
               href={deadline.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded bg-mint px-2 py-1 font-medium text-teal hover:underline"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#DFEBDD] px-2 py-1 font-medium text-[#174A38] hover:underline"
             >
               <ExternalIcon className="h-3.5 w-3.5" />
               Official source
@@ -251,35 +303,55 @@ function DeadlineItem({ deadline }: { deadline: HomeDeadline }) {
             <span>Checked {formatDate(deadline.lastChecked)}</span>
           )}
           {deadline.tags.includes("confirm-with-cpa") && (
-            <span className="font-medium text-ink">Confirm with your CPA</span>
+            <span className="font-medium text-[#17352B]">
+              Confirm with your CPA
+            </span>
           )}
           {deadline.notes
             .filter((n) => n.includes("payroll provider"))
             .map((note) => (
-              <span key={note} className="font-medium text-ink">
+              <span key={note} className="font-medium text-[#17352B]">
                 {note}
               </span>
             ))}
         </div>
       </div>
-      <DuePill>Due {formatDate(deadline.dueDate)}</DuePill>
+      <span className="shrink-0 self-start">
+        <DuePill>Due {formatDate(deadline.dueDate)}</DuePill>
+      </span>
     </li>
   );
 }
 
-function CashFigure({
+function CashCard({
   label,
   amount,
-  bordered = false,
+  emphasis = false,
 }: {
   label: string;
   amount: number;
-  bordered?: boolean;
+  emphasis?: boolean;
 }) {
   return (
-    <div className={bordered ? "sm:border-l sm:border-teal/20 sm:pl-6" : ""}>
-      <p className="text-sm font-medium text-teal">{label}</p>
-      <p className="mt-1 font-display text-4xl font-semibold text-teal tabular-nums">
+    <div
+      className={`rounded-xl border p-5 shadow-[0_1px_2px_rgba(23,53,43,0.05)] sm:p-6 ${
+        emphasis
+          ? "border-[#174A38] bg-[#174A38] text-white shadow-[0_2px_6px_rgba(23,74,56,0.18)]"
+          : "border-[#DCE5DA] bg-[#FCFDF9] text-[#17352B]"
+      }`}
+    >
+      <p
+        className={`text-sm font-medium ${
+          emphasis ? "text-white/75" : "text-[#17352B]/65"
+        }`}
+      >
+        {label}
+      </p>
+      <p
+        className={`mt-2 break-words font-display text-3xl font-semibold tabular-nums sm:text-4xl ${
+          emphasis ? "text-white" : "text-[#174A38]"
+        }`}
+      >
         {formatMoney(amount)}
       </p>
     </div>
@@ -296,7 +368,7 @@ function Th({
   return (
     <th
       scope="col"
-      className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wide ${className}`}
+      className={`px-3 py-2.5 first:pl-0 last:pr-0 ${className}`}
     >
       {children}
     </th>
@@ -310,5 +382,9 @@ function Td({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <td className={`px-4 py-3 ${className}`}>{children}</td>;
+  return (
+    <td className={`px-3 py-3 first:pl-0 last:pr-0 ${className}`}>
+      {children}
+    </td>
+  );
 }
