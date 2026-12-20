@@ -61,11 +61,11 @@ npm test           # run the Vitest unit tests
 npm run build      # production build
 ```
 
-Database migrations are in `supabase/migrations/` and are applied in order from the Supabase SQL Editor (`0001_init.sql` through `0010_meta_only_whatsapp.sql`).
+Database migrations are in `supabase/migrations/` and are applied in order from the Supabase SQL Editor (`0001_init.sql` through `0011_repair_provider_message_id.sql`).
 
 ### WhatsApp and email setup (brief 4.6)
 
-WhatsApp uses the Meta WhatsApp Cloud API only (webhook at `/api/webhooks/meta/whatsapp`). Migration `0009_meta_whatsapp.sql` adds Meta message ids, reply status tracking and the status table; `0010_meta_only_whatsapp.sql` replaces the old Twilio message-id column with one provider-neutral deduplication id while keeping existing rows. Both must be applied before WhatsApp is enabled.
+WhatsApp uses the Meta WhatsApp Cloud API only (webhook at `/api/webhooks/meta/whatsapp`). Migration `0009_meta_whatsapp.sql` adds Meta message ids, reply status tracking and the status table; `0010_meta_only_whatsapp.sql` replaces the old Twilio message-id column with one provider-neutral deduplication id while keeping existing rows; `0011_repair_provider_message_id.sql` is the rerunnable repair for databases where 0010 already ran or stopped part-way (it reads legacy columns only when they exist). All of them must be applied before WhatsApp is enabled.
 
 1. **Meta app**: in the Meta app dashboard (developers.facebook.com) add the WhatsApp product to an app and link a WhatsApp Business Account and a test/business phone number. Copy the App Secret into `META_APP_SECRET`, a System User access token with `whatsapp_business_messaging` into `META_WHATSAPP_ACCESS_TOKEN`, and the phone number id (not the display number) into `META_WHATSAPP_PHONE_NUMBER_ID`.
 2. **Verify token**: generate a random verify token locally (e.g. 32 random bytes as hex) into `META_WEBHOOK_VERIFY_TOKEN` — never commit or paste it. The GET handshake at `/api/webhooks/meta/whatsapp` returns `hub.challenge` as plain text only when `hub.mode=subscribe` and `hub.verify_token` matches it.
@@ -91,7 +91,7 @@ Required Vercel environment variables (Project → Settings → Environment Vari
 | `TKB_FIREWORKS_API_KEY` | Fireworks service account key for receipt extraction (not the Nexus pass key) |
 | `FIREWORKS_VISION_MODEL` | `accounts/fireworks/models/glm-5p3-flash` |
 
-Hidden features: leave `TKB_ENABLE_WHATSAPP` and `TKB_ENABLE_PAY_STATEMENTS` unset. When they are not `"true"`, the Settings → WhatsApp section, the Meta and Resend webhooks, invoice email history and `/pay-statements` are hidden (404). Enabling them later also needs the four `META_*` variables and `RESEND_*` from `.env.example`, plus migrations `0006`–`0010`.
+Hidden features: leave `TKB_ENABLE_WHATSAPP` and `TKB_ENABLE_PAY_STATEMENTS` unset. When they are not `"true"`, the Settings → WhatsApp section, the Meta and Resend webhooks, invoice email history and `/pay-statements` are hidden (404). Enabling them later also needs the four `META_*` variables and `RESEND_*` from `.env.example`, plus migrations `0006`–`0011`.
 
 Meta WhatsApp Cloud API variables (server-only, Production):
 
@@ -108,7 +108,7 @@ Meta webhook callback URL for production: `https://teddy-k-books.vercel.app/api/
 
 Supabase Auth → URL Configuration: Site URL `https://teddy-k-books.vercel.app`; Redirect URLs must include `https://teddy-k-books.vercel.app/auth/callback`.
 
-Migrations required for production: `0001`–`0005` (already applied). `0006`–`0010` are only needed before enabling the hidden features (`0009` adds Meta message ids and delivery status tracking; `0010` replaces the Twilio message-id column with the single `provider_message_id` dedup column, keeping existing rows).
+Migrations required for production: `0001`–`0005` (already applied). `0006`–`0011` are only needed before enabling the hidden features (`0009` adds Meta message ids and delivery status tracking; `0010` replaces the Twilio message-id column with the single `provider_message_id` dedup column, keeping existing rows; `0011` is the safe repair if `0010` was already run or failed part-way).
 
 Receipt uploads: Vercel caps function request/response bodies at 4.5 MB. The web uploader resizes photos in the browser (max 1800 px, JPEG) to 2.5 MB or less, so originals up to 10 MB work; the server action also rejects anything over 2.5 MB.
 
